@@ -1,0 +1,2449 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeChat — Ôn Tĩnh Âm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            wechat: {
+              green: '#07C160',
+              hover: '#06AD56',
+              bubble: '#95EC69',
+              bg: '#EDEDED',
+              sidebar: '#F7F7F7',
+              panel: '#FFFFFF',
+              border: '#E5E5E5',
+              text: '#191919',
+              muted: '#888888',
+              link: '#576B95',
+              momentBg: '#F5F5F5'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif; background: #EDEDED; color: #191919; }
+    /* Custom thin scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.14); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.25); }
+    /* Typing indicator dots */
+    @keyframes blinkDot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot {
+      display: inline-block; width: 6px; height: 6px; border-radius: 9999px; background: #07C160;
+      animation: blinkDot 1.3s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+    /* Sticker playful animations */
+    @keyframes floatSoft { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes pulsePop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes wiggle { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    .anim-float { animation: floatSoft 2.4s ease-in-out infinite; }
+    .anim-pulse { animation: pulsePop 1.8s ease-in-out infinite; }
+    .anim-wiggle { animation: wiggle 2s ease-in-out infinite; }
+    /* Message bubble tails */
+    .bubble-me { position: relative; background: #95EC69; color: #111; }
+    .bubble-me::after {
+      content: ""; position: absolute; right: -6px; top: 12px; width: 0; height: 0;
+      border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 6px solid #95EC69;
+    }
+    .bubble-other { position: relative; background: #FFFFFF; color: #191919; border: 1px solid #ECECEC; }
+    .bubble-other::before {
+      content: ""; position: absolute; left: -7px; top: 12px; width: 0; height: 0;
+      border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-right: 7px solid #ECECEC;
+    }
+    .bubble-other::after {
+      content: ""; position: absolute; left: -6px; top: 12px; width: 0; height: 0;
+      border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-right: 6px solid #FFFFFF;
+    }
+    .fade-in { animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main App Shell (3 columns desktop, responsive mobile) -->
+  <div id="app" class="flex flex-1 h-full w-full overflow-hidden bg-white">
+
+    <!-- Column 1: Far-left Vertical Navigation Rail (Bright WeChat Theme) -->
+    <nav id="nav-rail" class="hidden md:flex flex-col items-center justify-between w-[68px] shrink-0 bg-[#F7F7F7] border-r border-[#E5E5E5] py-4 select-none z-20">
+      <div class="flex flex-col items-center gap-5 w-full">
+        <!-- Primary User Avatar -->
+        <button onclick="openSettingsTab()" title="Ôn Tĩnh Âm (u_me)" class="relative group focus:outline-none">
+          <div id="rail-user-avatar" class="w-11 h-11 rounded-lg overflow-hidden shadow-sm border border-[#E5E5E5] flex items-center justify-center font-bold text-white bg-[#07C160]">
+            Âm
+          </div>
+          <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#07C160] border-2 border-[#F7F7F7]"></span>
+        </button>
+
+        <!-- Primary Nav Tabs -->
+        <div class="flex flex-col items-center gap-2 w-full px-2">
+          <button data-tab="chat" onclick="switchTab('chat')" class="nav-btn w-full h-11 rounded-xl flex items-center justify-center text-[#555] hover:bg-[#EAEAEA] transition relative" title="Tin nhắn (Chat)">
+            <i class="fa-solid fa-comment text-[19px]"></i>
+            <span id="nav-chat-unread" class="hidden absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#FA5151] text-white text-[10px] font-semibold flex items-center justify-center">0</span>
+          </button>
+          <button data-tab="moments" onclick="switchTab('moments')" class="nav-btn w-full h-11 rounded-xl flex items-center justify-center text-[#555] hover:bg-[#EAEAEA] transition relative" title="Vòng bạn bè (Moments)">
+            <i class="fa-solid fa-compass text-[19px]"></i>
+          </button>
+          <button data-tab="contacts" onclick="switchTab('contacts')" class="nav-btn w-full h-11 rounded-xl flex items-center justify-center text-[#555] hover:bg-[#EAEAEA] transition" title="Danh bạ">
+            <i class="fa-solid fa-address-book text-[19px]"></i>
+          </button>
+          <button data-tab="groups" onclick="switchTab('groups')" class="nav-btn w-full h-11 rounded-xl flex items-center justify-center text-[#555] hover:bg-[#EAEAEA] transition" title="Nhóm chat">
+            <i class="fa-solid fa-user-group text-[18px]"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-2 w-full px-2">
+        <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn w-full h-11 rounded-xl flex items-center justify-center text-[#555] hover:bg-[#EAEAEA] transition" title="Cài đặt & API Key">
+          <i class="fa-solid fa-gear text-[19px]"></i>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Column 2: Middle Sidebar (Contextual List + Search + Quick Create) -->
+    <aside id="middle-sidebar" class="w-full md:w-[300px] lg:w-[318px] shrink-0 bg-[#FFFFFF] border-r border-[#E5E5E5] flex flex-col h-full z-10">
+      <!-- Top Search + Quick Create -->
+      <div class="h-[60px] shrink-0 px-3 flex items-center gap-2 bg-[#F7F7F7] border-b border-[#E5E5E5]">
+        <div class="flex-1 flex items-center gap-2 bg-[#EAEAEA] rounded-lg px-2.5 h-9 focus-within:bg-white focus-within:ring-1 focus-within:ring-[#07C160] transition">
+          <i class="fa-solid fa-magnifying-glass text-xs text-[#888]"></i>
+          <input id="sidebar-search" type="text" placeholder="Tìm kiếm..." oninput="renderSidebar()" class="w-full bg-transparent text-sm text-[#191919] placeholder-[#888] focus:outline-none" />
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden text-[#888] hover:text-[#444] text-xs"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="relative">
+          <button onclick="toggleQuickMenu(event)" title="Tạo nhanh" class="w-9 h-9 rounded-lg bg-[#EAEAEA] hover:bg-[#DFDFDF] text-[#333] flex items-center justify-center transition">
+            <i class="fa-solid fa-plus text-sm"></i>
+          </button>
+          <div id="quick-create-menu" class="hidden absolute right-0 top-11 w-52 bg-white border border-[#E5E5E5] rounded-xl shadow-lg py-1.5 z-50 fade-in">
+            <button onclick="openComposeFocus()" class="w-full px-3.5 py-2 text-left text-sm hover:bg-[#F5F5F5] flex items-center gap-2.5">
+              <i class="fa-solid fa-pen-to-square text-[#07C160] w-4"></i> Đăng Moments mới
+            </button>
+            <button onclick="openNewChatModal()" class="w-full px-3.5 py-2 text-left text-sm hover:bg-[#F5F5F5] flex items-center gap-2.5">
+              <i class="fa-solid fa-comment-medical text-[#07C160] w-4"></i> Bắt đầu chat
+            </button>
+            <button onclick="openCharacterModal('u_ct')" class="w-full px-3.5 py-2 text-left text-sm hover:bg-[#F5F5F5] flex items-center gap-2.5">
+              <i class="fa-solid fa-user-pen text-[#576B95] w-4"></i> Ghi chú nhân vật
+            </button>
+            <div class="my-1 border-t border-[#F0F0F0]"></div>
+            <button onclick="openApiKeyModal()" class="w-full px-3.5 py-2 text-left text-sm hover:bg-[#F5F5F5] flex items-center gap-2.5">
+              <i class="fa-solid fa-key text-[#FA9D3B] w-4"></i> Cấu hình Gemini API
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contextual Sidebar Body -->
+      <div id="sidebar-body" class="flex-1 overflow-y-auto bg-white"></div>
+    </aside>
+
+    <!-- Column 3: Main Content Area -->
+    <main id="main-area" class="hidden md:flex flex-1 flex-col h-full bg-[#EDEDED] relative overflow-hidden"></main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav id="mobile-bottom-nav" class="md:hidden flex items-center justify-around h-14 bg-[#F7F7F7] border-t border-[#E5E5E5] shrink-0 z-30">
+    <button data-tab="chat" onclick="switchTab('chat', true)" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] text-[#555] w-full h-full">
+      <i class="fa-solid fa-comment text-base"></i><span>Chat</span>
+    </button>
+    <button data-tab="moments" onclick="switchTab('moments', true)" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] text-[#555] w-full h-full">
+      <i class="fa-solid fa-compass text-base"></i><span>Moments</span>
+    </button>
+    <button data-tab="contacts" onclick="switchTab('contacts', true)" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] text-[#555] w-full h-full">
+      <i class="fa-solid fa-address-book text-base"></i><span>Danh bạ</span>
+    </button>
+    <button data-tab="groups" onclick="switchTab('groups', true)" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] text-[#555] w-full h-full">
+      <i class="fa-solid fa-user-group text-base"></i><span>Nhóm</span>
+    </button>
+    <button data-tab="settings" onclick="switchTab('settings', true)" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] text-[#555] w-full h-full">
+      <i class="fa-solid fa-gear text-base"></i><span>Cài đặt</span>
+    </button>
+  </nav>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="hidden fixed inset-0 z-[100] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4"></div>
+
+  <!-- Floating Shared Sticker / GIF Picker -->
+  <div id="sticker-popover" class="hidden fixed z-[90] w-[340px] max-w-[calc(100vw-24px)] bg-white border border-[#E5E5E5] rounded-2xl shadow-2xl overflow-hidden fade-in">
+    <div class="flex items-center justify-between px-3 py-2 bg-[#F7F7F7] border-b border-[#E5E5E5]">
+      <div class="flex items-center gap-1 overflow-x-auto no-scrollbar" id="sticker-tabs"></div>
+      <button onclick="closeStickerPicker()" class="w-7 h-7 rounded-lg hover:bg-[#EAEAEA] text-[#666] flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark text-xs"></i></button>
+    </div>
+    <div id="sticker-content" class="p-2.5 h-[250px] overflow-y-auto bg-white"></div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. CONSTANTS, STORAGE KEY & EXACT DEFAULT DATA MODELS
+     *************************************************************************/
+    const STORAGE_KEY = 'wechat_roleplay_on_tinh_am_v1';
+    const PRIMARY_USER_ID = 'u_me';
+
+    const RELATIONSHIP_OPTIONS = [
+      'Đang mập mờ',
+      'Crush',
+      'Ex',
+      'Căng thẳng / né tránh',
+      'Đồng nghiệp',
+      'Gia đình',
+      'Bạn thân'
+    ];
+
+    const MOMENT_TAGS = [
+      'Công việc', 'Đời sống', 'Tâm trạng', 'Gia đình', 'Đối soát', 'Trực ca', 'Cà phê', 'Mập mờ'
+    ];
+
+    const COVER_PRESETS = [
+      { id: 'cov1', label: 'Sáng sớm tối giản', css: 'linear-gradient(135deg, #d7f3e3 0%, #eaf8f0 45%, #cfe7ff 100%)' },
+      { id: 'cov2', label: 'Trời xanh WeChat', css: 'linear-gradient(135deg, #07C160 0%, #2cd47b 55%, #b6f5d2 100%)' },
+      { id: 'cov3', label: 'Hoàng hôn nhẹ', css: 'linear-gradient(135deg, #fde2e4 0%, #fff1e6 50%, #e2ece9 100%)' },
+      { id: 'cov4', label: 'Đô thị Thâm Quyến', css: 'linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 50%, #dbeafe 100%)' },
+      { id: 'cov5', label: 'Trà chiều', css: 'linear-gradient(135deg, #fef3c7 0%, #ecfccb 55%, #dcfce7 100%)' }
+    ];
+
+    const CHAT_BG_PRESETS = [
+      { label: 'Mặc định WeChat', value: '#EDEDED' },
+      { label: 'Trắng tinh khôi', value: '#F8F9FA' },
+      { label: 'Xanh bạc hà dịu', value: 'linear-gradient(180deg, #effcf4 0%, #e6f4ea 100%)' },
+      { label: 'Xanh mây nhẹ', value: 'linear-gradient(180deg, #eef6ff 0%, #e6eef8 100%)' },
+      { label: 'Kem ấm áp', value: 'linear-gradient(180deg, #fffaf0 0%, #f5efe6 100%)' }
+    ];
+
+    const SAMPLE_MOMENT_IMAGES = [
+      { label: 'Bàn làm việc sáng', url: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80' },
+      { label: 'Ly cà phê đá', url: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80' },
+      { label: 'Đèn phố buổi tối', url: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=900&q=80' },
+      { label: 'Bữa cơm nhà', url: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80' }
+    ];
+
+    const REACTION_EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '😡'];
+
+    // Shared Sticker & GIF Library (crisp SVG/Emoji cards + CSS animations so zero dead links)
+    const STICKER_LIBRARY = {
+      Messenger: [
+        { id: 'ms1', label: 'Đỉnh luôn', emoji: '👍', bg: '#E7F3FF', color: '#1877F2', anim: 'anim-pulse' },
+        { id: 'ms2', label: 'Tim bay', emoji: '💖', bg: '#FFE8EE', color: '#E11D48', anim: 'anim-float' },
+        { id: 'ms3', label: 'Cười xỉu', emoji: '🤣', bg: '#FFF7D6', color: '#D97706', anim: 'anim-wiggle' },
+        { id: 'ms4', label: 'Ngại quá', emoji: '🙈', bg: '#F3E8FF', color: '#7C3AED', anim: 'anim-float' },
+        { id: 'ms5', label: 'Đang nghĩ...', emoji: '🤔', bg: '#ECFEFF', color: '#0891B2', anim: 'anim-wiggle' },
+        { id: 'ms6', label: 'Bái phục', emoji: '🫡', bg: '#E8FBF0', color: '#07C160', anim: 'anim-pulse' },
+        { id: 'ms7', label: 'Chốt đơn', emoji: '✨', bg: '#FEF3C7', color: '#B45309', anim: 'anim-float' },
+        { id: 'ms8', label: 'Ôm nhẹ', emoji: '🫂', bg: '#FCE7F3', color: '#DB2777', anim: 'anim-pulse' }
+      ],
+      IG: [
+        { id: 'ig1', label: 'VIBE CHECK', emoji: '☕', bg: 'linear-gradient(135deg,#fff1eb,#ace0f9)', color: '#191919', anim: 'anim-float' },
+        { id: 'ig2', label: 'MOOD: OK', emoji: '🎧', bg: 'linear-gradient(135deg,#fddb92,#d1fdff)', color: '#191919', anim: 'anim-wiggle' },
+        { id: 'ig3', label: 'NO STRESS', emoji: '🌿', bg: 'linear-gradient(135deg,#d4fc79,#96e6a1)', color: '#166534', anim: 'anim-float' },
+        { id: 'ig4', label: 'LATE NIGHT', emoji: '🌙', bg: 'linear-gradient(135deg,#e0c3fc,#8ec5fc)', color: '#1e1b4b', anim: 'anim-pulse' },
+        { id: 'ig5', label: 'SELF LOVE', emoji: '🫧', bg: 'linear-gradient(135deg,#ffecd2,#fcb69f)', color: '#7c2d12', anim: 'anim-float' },
+        { id: 'ig6', label: 'BUSY RN', emoji: '💻', bg: 'linear-gradient(135deg,#cfd9df,#e2ebf0)', color: '#0f172a', anim: 'anim-wiggle' }
+      ],
+      Zalo: [
+        { id: 'zl1', label: 'Đã nhận nha', emoji: '👌', bg: '#E6F4FF', color: '#0068FF', anim: 'anim-pulse' },
+        { id: 'zl2', label: 'Chờ xíu', emoji: '⏳', bg: '#FFF7E6', color: '#D46B08', anim: 'anim-wiggle' },
+        { id: 'zl3', label: 'Ủa alo?', emoji: '👀', bg: '#F9F0FF', color: '#722ED1', anim: 'anim-float' },
+        { id: 'zl4', label: 'Cảm ơn nhiều', emoji: '🙏', bg: '#F6FFED', color: '#389E0D', anim: 'anim-pulse' },
+        { id: 'zl5', label: 'Cứu tui', emoji: '😵', bg: '#FFF1F0', color: '#CF1322', anim: 'anim-wiggle' },
+        { id: 'zl6', label: 'Về ngủ đây', emoji: '😴', bg: '#E6FFFB', color: '#08979C', anim: 'anim-float' },
+        { id: 'zl7', label: 'Ăn cơm chưa', emoji: '🍚', bg: '#FFFBE6', color: '#AD6800', anim: 'anim-float' },
+        { id: 'zl8', label: 'Đi liền nè', emoji: '🏃', bg: '#E6F7FF', color: '#096DD9', anim: 'anim-pulse' }
+      ],
+      GIF: [
+        { id: 'gf1', label: 'GIF: Gõ máy lia lịa', emoji: '⌨️', bg: 'linear-gradient(135deg,#e2f8ec,#c8f0da)', color: '#065F46', anim: 'anim-wiggle', isGif: true },
+        { id: 'gf2', label: 'GIF: Vỗ tay', emoji: '👏', bg: 'linear-gradient(135deg,#fef3c7,#fde68a)', color: '#92400E', anim: 'anim-pulse', isGif: true },
+        { id: 'gf3', label: 'GIF: Nhảy múa', emoji: '💃', bg: 'linear-gradient(135deg,#fce7f3,#fbcfe8)', color: '#9D174D', anim: 'anim-wiggle', isGif: true },
+        { id: 'gf4', label: 'GIF: Uống trà', emoji: '🍵', bg: 'linear-gradient(135deg,#dcfce7,#bbf7d0)', color: '#166534', anim: 'anim-float', isGif: true },
+        { id: 'gf5', label: 'GIF: Mệt xỉu', emoji: '🫠', bg: 'linear-gradient(135deg,#e0e7ff,#c7d2fe)', color: '#3730A3', anim: 'anim-float', isGif: true },
+        { id: 'gf6', label: 'GIF: Bắn tim', emoji: '🫰', bg: 'linear-gradient(135deg,#ffe4e6,#fecdd3)', color: '#BE123C', anim: 'anim-pulse', isGif: true }
+      ]
+    };
+
+    function createDefaultState() {
+      const now = Date.now();
+      const mins = (m) => now - m * 60 * 1000;
+      const hrs = (h) => now - h * 60 * 60 * 1000;
+
+      return {
+        activeTab: 'chat',
+        activeConvId: 'u_ct',
+        momentsFilter: 'all', // all | mine | others
+        cover: { type: 'gradient', value: COVER_PRESETS[0].css },
+        apiKey: '',
+        modelName: 'gemini-2.5-flash',
+        replyDelaySec: 30,
+        soundEnabled: false,
+        autoMomentComments: true,
+        recentStickers: [STICKER_LIBRARY.Zalo[0], STICKER_LIBRARY.Messenger[1]],
+        customStickers: [],
+        characters: {
+          u_me: {
+            id: 'u_me', name: 'Ôn Tĩnh Âm', nickname: '', role: 'Trưởng nhóm KH tài chính',
+            relationship: 'Người dùng chính', vibe: 'Chủ động', pronouns: 'Tùy ngữ cảnh',
+            note: 'Không nằm trong danh sách tự rep; chủ động đăng Moments & chat.',
+            avatarColor: '#07C160', initials: 'Âm'
+          },
+          u_ct: {
+            id: 'u_ct', name: 'Cố Trạch', nickname: '', role: 'Giám đốc điều hành bộ phận lớn',
+            relationship: 'Đang mập mờ', vibe: 'Quyết đoán / Quan tâm ngầm', pronouns: 'tôi – cậu',
+            note: 'Cấp trên trực tiếp mọi người phải báo cáo; trong nhóm công việc nói ngắn gọn chuẩn sếp, khi nhắn riêng với Ôn Tĩnh Âm lại mập mờ tiết chế và hay bắt giờ giấc ăn ngủ.',
+            avatarColor: '#3B82F6', initials: 'CT'
+          },
+          u_byh: {
+            id: 'u_byh', name: 'Bành Dịch Hàn', nickname: '', role: 'Phó phòng vận hành',
+            relationship: 'Căng thẳng / né tránh', vibe: 'Quấy rối ngoài giờ', pronouns: 'anh – em',
+            note: 'Hay thúc rep sát giờ và nhắn tin quấy rối ngoài giờ / vượt ranh giới: hỏi chuyện riêng tư, rủ đi ăn tối/uống riêng trễ, cà khịa "sao em rep chậm thế, đang đi với ai à?", kiếm cớ nhắn đêm muộn khiến Ôn Tĩnh Âm khó chịu và né tránh.',
+            avatarColor: '#EF4444', initials: 'BH'
+          },
+          u_tgh: {
+            id: 'u_tgh', name: 'Trình Gia Hân', nickname: '', role: 'Đồng nghiệp triển khai',
+            relationship: 'Đồng nghiệp', vibe: 'Vô duyên / Thân thiết', pronouns: 'tui – bà',
+            note: 'Hỏi ké tài liệu/recap, nhịp chat nhanh, hay rủ ăn trưa chung với Ôn Tĩnh Âm và anh Lâm Gia Minh.',
+            avatarColor: '#F59E0B', initials: 'GH'
+          },
+          u_bad: {
+            id: 'u_bad', name: 'Lâm Gia Minh', nickname: '', role: 'Trưởng phòng PM dự án (cấp trên 1 bậc)',
+            relationship: 'Đồng nghiệp', vibe: 'Có uy / Hỗ trợ / Khéo léo', pronouns: 'anh – em',
+            note: 'Chức vụ cao hơn Ôn Tĩnh Âm 1 bậc; trên công ty vừa có uy cấp trên vừa hay giúp đỡ làm chung dự án, vẫn hay đi ăn trưa chung nhóm với Ôn Tĩnh Âm và Trình Gia Hân, khéo léo trong báo cáo.',
+            avatarColor: '#8B5CF6', initials: 'GM'
+          },
+          u_tdn: {
+            id: 'u_tdn', name: 'Thẩm Duệ Nghi', nickname: '', role: 'Trưởng nhóm Marketing / Truyền thông',
+            relationship: 'Đồng nghiệp', vibe: 'Tự tin / Cạnh tranh ngầm', pronouns: 'chị – em',
+            note: 'Thích Cố Trạch, làm ở bộ phận khác; tự tin, khéo léo, hay kiếm cớ sang bộ phận Cố Trạch bàn tài trợ/sự kiện, trên Moments hay thả tim/bình luận bài liên quan đến Cố Trạch; với Ôn Tĩnh Âm bề ngoài lịch sự nhưng hơi dò xét.',
+            avatarColor: '#F43F5E', initials: 'DN'
+          },
+          u_hmk: {
+            id: 'u_hmk', name: 'Hứa Mộng Kỳ', nickname: '', role: 'Chuyên viên Nhân sự (HRBP)',
+            relationship: 'Đồng nghiệp', vibe: 'Nhẹ nhàng / Biết điều', pronouns: 'tớ – cậu',
+            note: 'Thích Cố Trạch, làm ở bộ phận khác; nhẹ nhàng, hay hỏi thăm lịch họp/tăng ca của sếp Cố Trạch, hay mang trà sữa/đồ ngọt qua tặng chung nhưng luôn cố ý để phần Cố Trạch.',
+            avatarColor: '#14B8A6', initials: 'MK'
+          },
+          u_clv: {
+            id: 'u_clv', name: 'Chu Lạc Vy', nickname: '', role: 'Chuyên viên Thiết kế UI/UX',
+            relationship: 'Đồng nghiệp', vibe: 'Chủ động / Điệu đà', pronouns: 'mình – cậu',
+            note: 'Thích Cố Trạch, làm ở phòng Sản phẩm; chủ động, hơi điệu đà, hay nhắn hỏi ý kiến sếp Cố Trạch về giao diện và dễ thả thính/khen sếp trên nhóm chung hoặc Moments.',
+            avatarColor: '#D946EF', initials: 'LV'
+          },
+          u_otk: {
+            id: 'u_otk', name: 'Ôn Tử Khiêm', nickname: '', role: 'Anh trai',
+            relationship: 'Gia đình', vibe: 'Gia đình', pronouns: 'anh – em',
+            note: 'Hỏi chuyện ăn uống, về nhà.',
+            avatarColor: '#0EA5E9', initials: 'TK'
+          },
+          u_tmd: {
+            id: 'u_tmd', name: 'Tưởng Mộc Dao', nickname: '', role: 'Mẹ',
+            relationship: 'Gia đình', vibe: 'Gia đình', pronouns: 'mẹ – con',
+            note: 'Nhắc áo khoác, cơm nhà, giờ nghỉ.',
+            avatarColor: '#EC4899', initials: 'MD'
+          },
+          u_ocs: {
+            id: 'u_ocs', name: 'Ôn Cảnh Sâm', nickname: '', role: 'Ba',
+            relationship: 'Gia đình', vibe: 'Gia đình', pronouns: 'ba – con',
+            note: 'Hỏi thăm công việc ở Thâm Quyến.',
+            avatarColor: '#64748B', initials: 'CS'
+          }
+        },
+        groups: {
+          g_coord: {
+            id: 'g_coord', name: 'Nhóm điều phối dự án', topic: 'Ngân hàng – Bảo hiểm – Chứng khoán',
+            members: ['u_me', 'u_ct', 'u_byh', 'u_bad', 'u_tdn', 'u_clv'],
+            rule: '2–3 thành viên nối tiếp nhau trao đổi bám sát báo cáo lên Giám đốc Cố Trạch',
+            avatarColor: '#07C160', initials: 'ĐP'
+          },
+          g_event: {
+            id: 'g_event', name: 'Liên phòng ban & Sự kiện', topic: 'Truyền thông – HR – Sản phẩm – Tài chính',
+            members: ['u_me', 'u_ct', 'u_bad', 'u_tdn', 'u_hmk', 'u_clv'],
+            rule: 'Không khí đông vui liên phòng ban; các nhân vật nữ hay kiếm cớ nhắc đến sếp Cố Trạch',
+            avatarColor: '#F43F5E', initials: 'SK'
+          },
+          g_ops: {
+            id: 'g_ops', name: 'Phòng Vận hành KH', topic: 'Ca trực & SLA',
+            members: ['u_me', 'u_byh', 'u_tgh', 'u_bad'],
+            rule: 'Ưu tiên câu ngắn gọn, tránh lặp lại câu vừa gửi',
+            avatarColor: '#F97316', initials: 'VH'
+          },
+          g_fin: {
+            id: 'g_fin', name: 'Nhóm KH tài chính', topic: 'Phân ca 3 dự án',
+            members: ['u_me', 'u_ct', 'u_bad', 'u_tgh', 'u_hmk'],
+            rule: 'Phối hợp kỹ thuật – PM, giữ sắc thái chuyên môn',
+            avatarColor: '#2563EB', initials: 'TC'
+          },
+          g_bank: {
+            id: 'g_bank', name: 'Dự án Ngân hàng', topic: 'Đối soát lõi',
+            members: ['u_me', 'u_ct', 'u_bad'],
+            rule: 'Nhịp trao đổi kỹ thuật, sắc thái mập mờ tiết chế',
+            avatarColor: '#0EA5E9', initials: 'NH'
+          },
+          g_ins: {
+            id: 'g_ins', name: 'Dự án Bảo hiểm', topic: 'Luồng bồi thường',
+            members: ['u_me', 'u_tgh', 'u_bad', 'u_clv'],
+            rule: 'Dễ phát sinh tranh luận bàn giao/slide và góp ý giao diện',
+            avatarColor: '#A855F7', initials: 'BH'
+          },
+          g_sec: {
+            id: 'g_sec', name: 'Dự án Chứng khoán', topic: 'Độ trễ khớp lệnh',
+            members: ['u_me', 'u_ct', 'u_byh', 'u_bad'],
+            rule: 'Nhắc log/SLA, dễ chạm mốc trực khuya',
+            avatarColor: '#10B981', initials: 'CK'
+          },
+          g_fam: {
+            id: 'g_fam', name: 'Gia đình Ôn thị', topic: 'Sinh hoạt gia đình',
+            members: ['u_me', 'u_otk', 'u_tmd', 'u_ocs'],
+            rule: 'Tách hẳn khỏi nhịp công việc, ưu tiên hỏi thăm',
+            avatarColor: '#EC4899', initials: 'ÔT'
+          }
+        },
+        chatBackgrounds: {},
+        unreadCounts: {
+          u_byh: 1,
+          u_tgh: 1,
+          u_tdn: 1,
+          g_event: 1,
+          g_fam: 1
+        },
+        messages: {
+          u_ct: [
+            { id: 'm_ct_1', senderId: 'u_ct', type: 'text', text: 'Bản đối soát lõi sáng nay tôi đẩy lên nhánh rồi. Cậu chưa ngủ trưa à?', ts: mins(42), reactions: { u_me: '👍' } },
+            { id: 'm_ct_2', senderId: 'u_me', type: 'text', text: 'Tớ vừa check xong. Có hai dòng lệch giờ chốt sổ.', ts: mins(35), reactions: {} },
+            { id: 'm_ct_3', senderId: 'u_ct', type: 'text', text: 'Không phải do cậu đâu, để tôi xem lại log. Cậu đi ăn trưa đi, đừng bỏ bữa nữa.', ts: mins(28), reactions: {} }
+          ],
+          u_byh: [
+            { id: 'm_byh_1', senderId: 'u_byh', type: 'text', text: 'Em ơi bản SLA chiều nay xong chưa? Gửi anh trước 17h nhé.', ts: mins(55), reactions: {} },
+            { id: 'm_byh_2', senderId: 'u_byh', type: 'text', text: 'Sao em rep chậm thế, đang đi với ai à? Tối nay rảnh không đi uống với anh một chút đi.', ts: mins(12), reactions: {} }
+          ],
+          u_tgh: [
+            { id: 'm_tgh_1', senderId: 'u_tgh', type: 'text', text: 'Bà ơi trưa nay vẫn đi ăn chung với anh Gia Minh chứ? Tui xin ké file recap họp bảo hiểm hôm qua luôn nha 😭', ts: mins(18), reactions: {} }
+          ],
+          u_bad: [
+            { id: 'm_bad_1', senderId: 'u_bad', type: 'text', text: 'Phần dự án sáng nay anh review xong rồi, ổn áp đấy. Trưa nay em với Gia Hân ăn gì, anh bao nước cho.', ts: hrs(2), reactions: {} }
+          ],
+          u_tdn: [
+            { id: 'm_tdn_1', senderId: 'u_tdn', type: 'text', text: 'Tĩnh Âm ơi, chiều nay chị định sang gặp sếp Cố Trạch bàn gói tài trợ sự kiện. Em biết anh ấy có rảnh khung 3h không?', ts: mins(48), reactions: {} }
+          ],
+          u_hmk: [
+            { id: 'm_hmk_1', senderId: 'u_hmk', type: 'text', text: 'Cậu ơi tớ vừa đặt trà sữa gửi qua tầng bên đó, có để riêng một ly ít đường cho sếp Cố Trạch rồi nha!', ts: hrs(1.5), reactions: {} }
+          ],
+          u_clv: [
+            { id: 'm_clv_1', senderId: 'u_clv', type: 'text', text: 'Mình vừa gửi mockup mới cho sếp Cố Trạch duyệt đó. Cậu thấy giao diện này sếp có thích không?', ts: hrs(2.2), reactions: {} }
+          ],
+          u_otk: [
+            { id: 'm_otk_1', senderId: 'u_otk', type: 'text', text: 'Cuối tuần này em có về nhà ăn cơm không đấy? Anh đặt sẵn ít đồ hải sản.', ts: hrs(5), reactions: { u_me: '❤️' } }
+          ],
+          u_tmd: [
+            { id: 'm_tmd_1', senderId: 'u_tmd', type: 'text', text: 'Hôm nay gió lạnh rồi đấy, con đi làm nhớ mang theo áo khoác mỏng. Tối về ăn cơm nhà mẹ nấu.', ts: hrs(2), reactions: { u_me: '❤️' } }
+          ],
+          u_ocs: [
+            { id: 'm_ocs_1', senderId: 'u_ocs', type: 'text', text: 'Công việc đợt này ở Thâm Quyến ổn không con? Đừng thức khuya quá.', ts: hrs(9), reactions: {} }
+          ],
+          g_coord: [
+            { id: 'm_gc_1', senderId: 'u_bad', type: 'text', text: 'Mọi người cập nhật tiến độ 3 mảng Ngân hàng - Bảo hiểm - Chứng khoán trước 4h để báo cáo sếp Cố Trạch nhé.', ts: mins(90), reactions: {} },
+            { id: 'm_gc_2', senderId: 'u_ct', type: 'text', text: 'Ngân hàng gửi tôi log đối soát trước 16h30.', ts: mins(75), reactions: {} },
+            { id: 'm_gc_3', senderId: 'u_tdn', type: 'text', text: 'Vâng sếp Cố Trạch, phần truyền thông em cũng tổng hợp xong rồi ạ.', ts: mins(70), reactions: {} }
+          ],
+          g_event: [
+            { id: 'm_ge_1', senderId: 'u_tdn', type: 'text', text: 'Tuần sau chạy sự kiện liên phòng ban rồi, sếp Cố Trạch xem qua timeline giúp em với ạ.', ts: mins(40), reactions: {} },
+            { id: 'm_ge_2', senderId: 'u_hmk', type: 'text', text: 'Em có chuẩn bị sẵn đồ ngọt cho buổi họp chiều nay, sếp Cố Trạch nhớ ghé nha.', ts: mins(34), reactions: {} },
+            { id: 'm_ge_3', senderId: 'u_clv', type: 'text', text: 'Banner sự kiện em chỉnh tone xanh sang xịn đúng gu sếp rồi nè! ✨', ts: mins(26), reactions: {} }
+          ],
+          g_ops: [
+            { id: 'm_go_1', senderId: 'u_byh', type: 'text', text: 'Ca tối nay ai trực SLA? Chốt danh sách sớm đi.', ts: mins(64), reactions: {} }
+          ],
+          g_fin: [
+            { id: 'm_gf_1', senderId: 'u_ct', type: 'text', text: 'Phân ca tuần này tôi có chỉnh lại slot đối soát sáng thứ 3 rồi.', ts: hrs(4), reactions: {} }
+          ],
+          g_bank: [
+            { id: 'm_gb_1', senderId: 'u_ct', type: 'text', text: 'Tôi vừa tách riêng script kiểm tra lệch số. Cậu rảnh thì mở xem thử.', ts: hrs(1), reactions: {} }
+          ],
+          g_ins: [
+            { id: 'm_gi_1', senderId: 'u_tgh', type: 'text', text: 'Slide luồng bồi thường ai giữ bản mới nhất vậy mọi người?', ts: hrs(3), reactions: {} }
+          ],
+          g_sec: [
+            { id: 'm_gs_1', senderId: 'u_byh', type: 'text', text: 'Độ trễ khớp lệnh lúc 14h30 hơi nhích lên, tối nay nhớ theo dõi log.', ts: hrs(2), reactions: {} }
+          ],
+          g_fam: [
+            { id: 'm_gm_1', senderId: 'u_tmd', type: 'text', text: 'Cả nhà cuối tuần ăn lẩu gà lá é không? Mẹ mua sẵn hết rồi.', ts: mins(30), reactions: {} },
+            { id: 'm_gm_2', senderId: 'u_otk', type: 'text', text: 'Con chốt nhé mẹ, miễn đừng để Tĩnh Âm tăng ca trễ quá là được.', ts: mins(22), reactions: {} }
+          ]
+        },
+        moments: [
+          {
+            id: 'post_1',
+            authorId: 'u_me',
+            text: 'Chốt xong bảng đối soát lõi trước giờ chiều. Tự thưởng một ly cà phê đá rồi quay lại chiến tiếp ca tối ☕',
+            tag: 'Công việc',
+            images: [SAMPLE_MOMENT_IMAGES[1].url],
+            sticker: null,
+            ts: mins(50),
+            likes: ['u_ct', 'u_otk', 'u_tgh', 'u_tdn'],
+            comments: [
+              { id: 'c_1', authorId: 'u_ct', text: 'Uống cà phê muộn tối khó ngủ đấy. Về sớm đi.', sticker: null, ts: mins(40) },
+              { id: 'c_2', authorId: 'u_tgh', text: 'Bà giỏi quá trời, xíu cho tui xin recap nha!', sticker: null, ts: mins(32) },
+              { id: 'c_tdn_1', authorId: 'u_tdn', text: 'Dạo này sếp Cố Trạch hay để ý bài bên tài chính ghê nhỉ 😊', sticker: null, ts: mins(25) }
+            ]
+          },
+          {
+            id: 'post_2',
+            authorId: 'u_ct',
+            text: 'Log xanh hết rồi. Hôm nay trời cũng dễ chịu hơn mọi ngày.',
+            tag: 'Đối soát',
+            images: [SAMPLE_MOMENT_IMAGES[0].url],
+            sticker: STICKER_LIBRARY.IG[2],
+            ts: hrs(2.5),
+            likes: ['u_me', 'u_bad', 'u_tdn', 'u_hmk', 'u_clv'],
+            comments: [
+              { id: 'c_3', authorId: 'u_me', text: 'May là tối nay không phải trực khuya.', sticker: null, ts: hrs(2) },
+              { id: 'c_hmk_1', authorId: 'u_hmk', text: 'Sếp vất vả rồi ạ, nhớ uống nước nhé anh.', sticker: null, ts: hrs(1.8) },
+              { id: 'c_clv_1', authorId: 'u_clv', text: 'Tấm ảnh này nhìn góc bàn của sếp xịn quá trời luôn ✨', sticker: null, ts: hrs(1.5) }
+            ]
+          },
+          {
+            id: 'post_3',
+            authorId: 'u_byh',
+            text: 'Mùa cao điểm SLA, anh em vận hành nhớ check tin nhắn sát giờ để không bị trễ nhịp dự án nhé.',
+            tag: 'Trực ca',
+            images: [],
+            sticker: null,
+            ts: hrs(4),
+            likes: ['u_bad'],
+            comments: []
+          },
+          {
+            id: 'post_4',
+            authorId: 'u_tgh',
+            text: 'Trưa nay ăn ngon quá trời, cảm ơn anh Lâm Gia Minh tài trợ trà sữa sau giờ họp nha!',
+            tag: 'Đời sống',
+            images: [],
+            sticker: STICKER_LIBRARY.Zalo[4],
+            ts: hrs(5.5),
+            likes: ['u_me', 'u_bad'],
+            comments: [
+              { id: 'c_4', authorId: 'u_bad', text: 'Mấy đứa làm việc chăm chỉ thế này anh mời nước là chuyện nhỏ.', sticker: null, ts: hrs(5) }
+            ]
+          },
+          {
+            id: 'post_5',
+            authorId: 'u_tmd',
+            text: 'Tối nay mẹ nấu canh sườn củ sen. Con gái đi làm nhớ mặc thêm áo khoác mỏng, về nhà ăn cơm nóng nha.',
+            tag: 'Gia đình',
+            images: [SAMPLE_MOMENT_IMAGES[3].url],
+            sticker: null,
+            ts: hrs(8),
+            likes: ['u_me', 'u_otk', 'u_ocs'],
+            comments: [
+              { id: 'c_5', authorId: 'u_otk', text: 'Con về đúng giờ luôn mẹ ơi!', sticker: null, ts: hrs(7) }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let draftMoment = { images: [], sticker: null, tag: 'Công việc' };
+    let typingMap = {}; // convId -> { senderId, name }
+    let cooldownMap = {}; // convId -> timestamp
+    let replyTimers = {}; // convId -> array of timer IDs
+    let stickerPickerContext = null; // { target: 'chat' | 'moment' | 'comment', postId?: string }
+    let activeStickerTab = 'Messenger';
+    let suggestedReplies = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          characters: { ...def.characters, ...(parsed.characters || {}) },
+          groups: { ...def.groups, ...(parsed.groups || {}) }
+        };
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage full or unavailable', e);
+      }
+    }
+
+    function resetAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = createDefaultState();
+      draftMoment = { images: [], sticker: null, tag: 'Công việc' };
+      typingMap = {};
+      cooldownMap = {};
+      suggestedReplies = [];
+      saveState();
+      renderAll();
+      showToast('Đã khôi phục dữ liệu mặc định!', 'success');
+    }
+
+    /*************************************************************************
+     * 2. HELPERS
+     *************************************************************************/
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getEntity(id) {
+      return state.characters[id] || state.groups[id] || null;
+    }
+
+    function isGroup(id) {
+      return Boolean(state.groups[id]);
+    }
+
+    function getDisplayName(id) {
+      const e = getEntity(id);
+      if (!e) return 'Không rõ';
+      return (e.nickname && e.nickname.trim()) ? e.nickname.trim() : e.name;
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      const now = new Date();
+      const diffMs = now - d;
+      if (diffMs < 60 * 1000) return 'Vừa xong';
+      if (diffMs < 60 * 60 * 1000) return `${Math.floor(diffMs / 60000)} phút trước`;
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      if (d.toDateString() === now.toDateString()) return `${hh}:${mm}`;
+      return `${d.getDate()}/${d.getMonth() + 1} ${hh}:${mm}`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const color = type === 'success' ? 'bg-[#07C160] text-white'
+        : type === 'error' ? 'bg-[#FA5151] text-white'
+        : 'bg-white text-[#191919] border border-[#E5E5E5]';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium fade-in ${color}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
+    }
+
+    function renderAvatarHtml(id, sizeClass = 'w-10 h-10', textClass = 'text-sm') {
+      const e = getEntity(id);
+      if (!e) return `<div class="${sizeClass} rounded-lg bg-gray-300 flex items-center justify-center text-white font-semibold ${textClass}">?</div>`;
+      if (e.avatarUrl) {
+        return `<img src="${escapeHtml(e.avatarUrl)}" alt="${escapeHtml(e.name)}" class="${sizeClass} rounded-lg shrink-0 object-cover shadow-sm border border-[#E5E5E5] bg-white" onerror="this.style.display='none'" />`;
+      }
+      return `<div class="${sizeClass} rounded-lg shrink-0 flex items-center justify-center text-white font-semibold shadow-sm ${textClass}" style="background:${e.avatarColor || '#07C160'}">${escapeHtml(e.initials || e.name.slice(0, 2))}</div>`;
+    }
+
+    function updateRailAvatar() {
+      const el = document.getElementById('rail-user-avatar');
+      if (!el) return;
+      const me = state.characters[PRIMARY_USER_ID];
+      if (me?.avatarUrl) {
+        el.innerHTML = `<img src="${escapeHtml(me.avatarUrl)}" alt="Ôn Tĩnh Âm" class="w-full h-full object-cover" />`;
+      } else {
+        el.textContent = me?.initials || 'Âm';
+      }
+    }
+
+    function updateNavBadges() {
+      const totalUnread = Object.values(state.unreadCounts || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
+      const badge = document.getElementById('nav-chat-unread');
+      if (badge) {
+        badge.textContent = totalUnread > 99 ? '99+' : String(totalUnread);
+        badge.classList.toggle('hidden', totalUnread <= 0);
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.classList.toggle('bg-[#E4F7EC]', isActive);
+        btn.classList.toggle('text-[#07C160]', isActive);
+        btn.classList.toggle('text-[#555]', !isActive);
+      });
+
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.classList.toggle('text-[#07C160]', isActive);
+        btn.classList.toggle('font-semibold', isActive);
+        btn.classList.toggle('text-[#555]', !isActive);
+      });
+    }
+
+    function switchTab(tab, showMainOnMobile = false) {
+      state.activeTab = tab;
+      closeStickerPicker();
+      saveState();
+      updateNavBadges();
+      renderSidebar();
+      renderMain();
+
+      if (window.innerWidth < 768) {
+        const sidebar = document.getElementById('middle-sidebar');
+        const main = document.getElementById('main-area');
+        if (showMainOnMobile || tab === 'moments' || tab === 'settings') {
+          sidebar.classList.add('hidden');
+          main.classList.remove('hidden');
+          main.classList.add('flex');
+        } else {
+          sidebar.classList.remove('hidden');
+          main.classList.add('hidden');
+          main.classList.remove('flex');
+        }
+      }
+    }
+
+    function renderStickerCard(sticker, compact = false) {
+      if (!sticker) return '';
+      if (sticker.type === 'url' && sticker.url) {
+        const sizeCls = compact ? 'w-20 h-20' : 'w-28 h-28';
+        return `<img src="${escapeHtml(sticker.url)}" alt="${escapeHtml(sticker.label || 'sticker')}" class="${sizeCls} object-cover rounded-xl border border-[#E5E5E5] bg-white shadow-sm" />`;
+      }
+      const padCls = compact ? 'px-2.5 py-2 min-w-[116px]' : 'px-3.5 py-2.5 min-w-[136px]';
+      const emojiCls = compact ? 'text-2xl' : 'text-3xl';
+      const animCls = sticker.anim || '';
+      return `
+        <div class="inline-flex items-center gap-2 rounded-2xl border border-black/5 shadow-sm ${padCls}" style="background:${sticker.bg || '#F5F5F5'}; color:${sticker.color || '#191919'}">
+          <span class="${emojiCls} leading-none ${animCls}">${sticker.emoji || '✨'}</span>
+          <div class="text-left leading-tight">
+            <div class="text-[11px] font-bold">${escapeHtml(sticker.label || '')}</div>
+            ${sticker.isGif ? `<span class="text-[9px] font-semibold opacity-70 uppercase tracking-wider">GIF</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function openAddImageModal() {
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Thêm ảnh vào bài viết</h3>
+          <button onclick="closeModal()" class="text-[#777] hover:text-[#191919]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            ${SAMPLE_MOMENT_IMAGES.map(img => `
+              <button onclick="addDraftImage('${escapeHtml(img.url)}')" class="group relative h-24 rounded-xl overflow-hidden border border-[#E5E5E5] hover:border-[#07C160] shadow-sm">
+                <img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.label)}" class="w-full h-full object-cover" />
+                <span class="absolute inset-x-0 bottom-0 bg-black/50 text-white text-[10px] py-1 text-center">${escapeHtml(img.label)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="pt-2 border-t border-[#EFEFEF]">
+            <label class="block text-xs font-medium text-[#666] mb-1">Hoặc dán URL ảnh</label>
+            <div class="flex gap-2">
+              <input id="mod-post-img-url" type="url" placeholder="https://..." class="flex-1 border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#07C160]" />
+              <button onclick="addDraftImageFromInput()" class="px-3 py-1.5 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Thêm</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function openConversation(convId) {
+      state.activeTab = 'chat';
+      state.activeConvId = convId;
+      state.unreadCounts[convId] = 0;
+      suggestedReplies = [];
+      closeStickerPicker();
+      saveState();
+      updateNavBadges();
+      renderSidebar();
+      renderMain();
+      if (window.innerWidth < 768) {
+        document.getElementById('middle-sidebar').classList.add('hidden');
+        const main = document.getElementById('main-area');
+        main.classList.remove('hidden');
+        main.classList.add('flex');
+      }
+    }
+
+    function backToMobileSidebar() {
+      document.getElementById('middle-sidebar').classList.remove('hidden');
+      const main = document.getElementById('main-area');
+      main.classList.add('hidden');
+      main.classList.remove('flex');
+    }
+
+    function openSettingsTab() {
+      switchTab('settings', true);
+    }
+
+    function clearSearch() {
+      document.getElementById('sidebar-search').value = '';
+      renderSidebar();
+    }
+
+    function toggleQuickMenu(e) {
+      e.stopPropagation();
+      document.getElementById('quick-create-menu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', () => {
+      const m = document.getElementById('quick-create-menu');
+      if (m) m.classList.add('hidden');
+    });
+
+    function openComposeFocus() {
+      switchTab('moments', true);
+      setTimeout(() => {
+        const el = document.getElementById('moment-text-input');
+        if (el) el.focus();
+      }, 120);
+    }
+
+    /*************************************************************************
+     * 4. SIDEBAR RENDERING
+     *************************************************************************/
+    function renderSidebar() {
+      const q = (document.getElementById('sidebar-search')?.value || '').trim().toLowerCase();
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+
+      const container = document.getElementById('sidebar-body');
+      if (!container) return;
+
+      if (state.activeTab === 'chat') {
+        const allIds = [
+          ...Object.keys(state.characters).filter(id => id !== PRIMARY_USER_ID),
+          ...Object.keys(state.groups)
+        ];
+        // Sort by latest message timestamp
+        allIds.sort((a, b) => {
+          const ma = state.messages[a] || [];
+          const mb = state.messages[b] || [];
+          const ta = ma.length ? ma[ma.length - 1].ts : 0;
+          const tb = mb.length ? mb[mb.length - 1].ts : 0;
+          return tb - ta;
+        });
+
+        const filtered = allIds.filter(id => {
+          const name = getDisplayName(id).toLowerCase();
+          const e = getEntity(id);
+          const sub = (e.role || e.topic || '').toLowerCase();
+          return !q || name.includes(q) || sub.includes(q);
+        });
+
+        if (!filtered.length) {
+          container.innerHTML = `<div class="p-6 text-center text-sm text-[#888]">Không tìm thấy hội thoại phù hợp.</div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(id => {
+          const msgs = state.messages[id] || [];
+          const last = msgs[msgs.length - 1];
+          const active = state.activeConvId === id;
+          const unread = state.unreadCounts[id] || 0;
+          let preview = 'Chưa có tin nhắn';
+          if (typingMap[id]) {
+            preview = `<span class="text-[#07C160] font-medium">Đang gõ...</span>`;
+          } else if (last) {
+            const prefix = last.senderId === PRIMARY_USER_ID ? 'Bạn: ' : (isGroup(id) ? `${getDisplayName(last.senderId).split(' ').pop()}: ` : '');
+            preview = escapeHtml(prefix + (last.type === 'sticker' ? `[Sticker] ${last.sticker?.label || ''}` : last.text));
+          }
+          const timeStr = last ? formatTime(last.ts) : '';
+          return `
+            <button onclick="openConversation('${id}')" class="w-full px-3 py-2.5 flex items-center gap-3 text-left border-b border-[#F2F2F2] transition ${active ? 'bg-[#E8F7EE]' : 'hover:bg-[#F5F5F5]'}">
+              <div class="relative shrink-0">
+                ${renderAvatarHtml(id, 'w-11 h-11', 'text-sm')}
+                ${unread > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FA5151] text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">${unread}</span>` : ''}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[14px] font-semibold text-[#191919] truncate">${escapeHtml(getDisplayName(id))}</span>
+                  <span class="text-[11px] text-[#999] shrink-0">${timeStr}</span>
+                </div>
+                <div class="text-[12px] text-[#777] line-clamp-1 mt-0.5">${preview}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (state.activeTab === 'moments') {
+        const myPosts = state.moments.filter(p => p.authorId === PRIMARY_USER_ID).length;
+        const otherPosts = state.moments.length - myPosts;
+        const filters = [
+          { key: 'all', label: 'Tất cả bài viết', count: state.moments.length, icon: 'fa-layer-group' },
+          { key: 'mine', label: 'Của tôi', count: myPosts, icon: 'fa-user' },
+          { key: 'others', label: 'Bạn bè & đồng nghiệp', count: otherPosts, icon: 'fa-users' }
+        ];
+        container.innerHTML = `
+          <div class="p-3 space-y-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#888] px-2 pt-1">Bộ lọc Vòng bạn bè</div>
+            ${filters.map(f => `
+              <button onclick="setMomentsFilter('${f.key}')" class="w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-sm transition ${state.momentsFilter === f.key ? 'bg-[#E4F7EC] text-[#07C160] font-semibold' : 'hover:bg-[#F5F5F5] text-[#333]'}">
+                <span class="flex items-center gap-2.5"><i class="fa-solid ${f.icon} w-4"></i>${f.label}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full ${state.momentsFilter === f.key ? 'bg-[#07C160] text-white' : 'bg-[#EAEAEA] text-[#666]'}">${f.count}</span>
+              </button>
+            `).join('')}
+            <div class="pt-3 mt-2 border-t border-[#EEEEEE]">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-[#888] px-2 mb-2">Hồ sơ nhanh</div>
+              <div class="p-3 rounded-xl bg-[#F7F7F7] flex items-center gap-3">
+                ${renderAvatarHtml('u_me', 'w-11 h-11', 'text-sm')}
+                <div class="min-w-0">
+                  <div class="font-semibold text-sm text-[#191919]">Ôn Tĩnh Âm</div>
+                  <div class="text-xs text-[#666] truncate">Trưởng nhóm KH tài chính</div>
+                </div>
+              </div>
+              <button onclick="openCoverModal()" class="mt-2.5 w-full py-2 rounded-xl border border-[#E5E5E5] hover:bg-[#F5F5F5] text-xs font-medium text-[#333] flex items-center justify-center gap-2 transition">
+                <i class="fa-regular fa-image text-[#07C160]"></i> Đổi ảnh bìa Moments
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.activeTab === 'contacts') {
+        const chars = Object.values(state.characters).filter(c => c.id !== PRIMARY_USER_ID && (!q || c.name.toLowerCase().includes(q) || (c.role || '').toLowerCase().includes(q)));
+        container.innerHTML = `
+          <div class="p-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#888] px-2 py-2">Nhân vật (${chars.length})</div>
+            ${chars.map(c => `
+              <div class="p-2.5 rounded-xl hover:bg-[#F5F5F5] flex items-center justify-between gap-2 transition">
+                <button onclick="openConversation('${c.id}')" class="flex items-center gap-3 min-w-0 flex-1 text-left">
+                  ${renderAvatarHtml(c.id, 'w-10 h-10', 'text-xs')}
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-[#191919] truncate">${escapeHtml(getDisplayName(c.id))}</div>
+                    <div class="text-[11px] text-[#777] truncate">${escapeHtml(c.role)}</div>
+                  </div>
+                </button>
+                <button onclick="openCharacterModal('${c.id}')" title="Tùy chỉnh nhân vật" class="w-8 h-8 rounded-lg hover:bg-[#E5E5E5] text-[#666] flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.activeTab === 'groups') {
+        const grps = Object.values(state.groups).filter(g => !q || g.name.toLowerCase().includes(q) || (g.topic || '').toLowerCase().includes(q));
+        container.innerHTML = `
+          <div class="p-2">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#888] px-2 py-2">Nhóm chat (${grps.length})</div>
+            ${grps.map(g => `
+              <button onclick="openConversation('${g.id}')" class="w-full p-2.5 rounded-xl hover:bg-[#F5F5F5] flex items-center gap-3 text-left transition">
+                ${renderAvatarHtml(g.id, 'w-10 h-10', 'text-xs')}
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-semibold text-[#191919] truncate">${escapeHtml(g.name)}</div>
+                  <div class="text-[11px] text-[#777] truncate">${escapeHtml(g.topic)} • ${g.members.length} thành viên</div>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.activeTab === 'settings') {
+        container.innerHTML = `
+          <div class="p-3 space-y-1.5 text-sm">
+            <div class="px-3 py-2.5 rounded-xl bg-[#E4F7EC] text-[#07C160] font-semibold flex items-center gap-2"><i class="fa-solid fa-key"></i> Cấu hình Gemini API</div>
+            <div class="px-3 py-2 text-xs text-[#666] leading-relaxed">
+              Dữ liệu trò chuyện, Moments, sticker gần đây và tùy chỉnh nhân vật đều được lưu cục bộ trên trình duyệt của bạn.
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /*************************************************************************
+     * 5. MAIN AREA ROUTER
+     *************************************************************************/
+    function renderMain() {
+      const main = document.getElementById('main-area');
+      if (!main) return;
+      if (state.activeTab === 'moments') {
+        renderMomentsView(main);
+      } else if (state.activeTab === 'settings') {
+        renderSettingsView(main);
+      } else if (state.activeTab === 'contacts') {
+        renderContactsOverview(main);
+      } else if (state.activeTab === 'groups') {
+        renderGroupsOverview(main);
+      } else {
+        renderChatView(main);
+      }
+    }
+
+    /*************************************************************************
+     * 6. CHAT VIEW (CLEAN HEADER, STICKERS, REACTIONS, SUGGESTED REPLIES)
+     *************************************************************************/
+    function renderChatView(main) {
+      const convId = state.activeConvId;
+      const entity = getEntity(convId);
+      if (!entity) {
+        main.innerHTML = `<div class="flex-1 flex items-center justify-center text-[#888]">Chọn một cuộc trò chuyện để bắt đầu</div>`;
+        return;
+      }
+      const group = isGroup(convId);
+      const msgs = state.messages[convId] || [];
+      const bg = state.chatBackgrounds[convId] || '#EDEDED';
+      const typing = typingMap[convId];
+
+      const statusText = typing
+        ? `<span class="text-[#07C160] font-medium inline-flex items-center gap-1.5">${escapeHtml(typing.name)} đang gõ <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>`
+        : group
+          ? `${entity.members.length} thành viên • ${escapeHtml(entity.topic)}`
+          : `Trực tuyến`;
+
+      main.innerHTML = `
+        <!-- Clean Chat Header (NO raw honorific/pronoun badges) -->
+        <header class="h-[60px] shrink-0 px-3 sm:px-5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between gap-2 z-10">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="backToMobileSidebar()" class="md:hidden w-8 h-8 rounded-lg hover:bg-[#EAEAEA] flex items-center justify-center text-[#444] shrink-0">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            ${renderAvatarHtml(convId, 'w-9 h-9', 'text-xs')}
+            <div class="min-w-0">
+              <div class="text-[15px] font-semibold text-[#191919] truncate leading-tight">${escapeHtml(getDisplayName(convId))}</div>
+              <div class="text-[11px] text-[#777] truncate mt-0.5">${statusText}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="openBackgroundModal('${convId}')" title="Đổi nền chat" class="w-9 h-9 rounded-lg hover:bg-[#EAEAEA] text-[#555] flex items-center justify-center transition">
+              <i class="fa-regular fa-image text-[15px]"></i>
+            </button>
+            <button onclick="openApiKeyModal()" title="Cấu hình API Key" class="w-9 h-9 rounded-lg hover:bg-[#EAEAEA] text-[#555] flex items-center justify-center transition">
+              <i class="fa-solid fa-key text-[14px]"></i>
+            </button>
+            ${group
+              ? `<button onclick="openGroupInfoModal('${convId}')" title="Thông tin nhóm" class="w-9 h-9 rounded-lg hover:bg-[#EAEAEA] text-[#555] flex items-center justify-center transition"><i class="fa-solid fa-ellipsis"></i></button>`
+              : `<button onclick="openCharacterModal('${convId}')" title="Tùy chỉnh nhân vật & mối quan hệ" class="w-9 h-9 rounded-lg hover:bg-[#EAEAEA] text-[#555] flex items-center justify-center transition"><i class="fa-solid fa-sliders text-[14px]"></i></button>`
+            }
+          </div>
+        </header>
+
+        <!-- Messages Scroll Area -->
+        <div id="chat-messages-scroll" class="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4" style="background:${bg}">
+          ${msgs.length === 0 ? `<div class="text-center text-xs text-[#888] py-10">Chưa có tin nhắn nào. Hãy gửi lời chào đầu tiên!</div>` : ''}
+          ${msgs.map((m, idx) => renderMessageBubble(convId, m, idx, group)).join('')}
+          ${typing ? `
+            <div class="flex items-start gap-2.5 fade-in">
+              ${renderAvatarHtml(typing.senderId, 'w-9 h-9', 'text-xs')}
+              <div class="bubble-other rounded-xl px-4 py-2.5 shadow-sm flex items-center gap-1.5">
+                <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Suggested Reply Chips Bar -->
+        ${suggestedReplies.length ? `
+          <div class="px-3 sm:px-5 py-2 bg-[#F7F7F7] border-t border-[#E5E5E5] flex items-center gap-2 overflow-x-auto">
+            <span class="text-[11px] text-[#07C160] font-semibold shrink-0 flex items-center gap-1"><i class="fa-solid fa-wand-magic-sparkles"></i> Gợi ý:</span>
+            ${suggestedReplies.map((r, i) => `
+              <button onclick="applySuggestedReply(${i})" class="shrink-0 max-w-[260px] truncate px-3 py-1.5 rounded-full bg-white border border-[#D5EAD9] hover:border-[#07C160] hover:bg-[#EBF9F1] text-xs text-[#191919] transition shadow-sm">
+                ${escapeHtml(r)}
+              </button>
+            `).join('')}
+            <button onclick="suggestedReplies=[]; renderMain();" class="ml-auto shrink-0 text-[#888] hover:text-[#444] text-xs px-1.5"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        ` : ''}
+
+        <!-- Chat Input Bar -->
+        <footer class="bg-[#F7F7F7] border-t border-[#E5E5E5] px-3 sm:px-4 py-2.5 shrink-0">
+          <div class="flex items-center gap-1.5 mb-2">
+            <button id="chat-sticker-btn" onclick="openStickerPicker(event, 'chat')" class="px-2.5 py-1.5 rounded-lg hover:bg-[#EAEAEA] text-[#444] text-xs font-medium flex items-center gap-1.5 transition">
+              <i class="fa-regular fa-face-smile text-[15px] text-[#07C160]"></i> Sticker / GIF
+            </button>
+            <button onclick="generateSuggestedReplies()" class="px-2.5 py-1.5 rounded-lg hover:bg-[#EAEAEA] text-[#444] text-xs font-medium flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-wand-magic-sparkles text-[#07C160]"></i> Gợi ý rep
+            </button>
+          </div>
+          <div class="flex items-end gap-2">
+            <textarea id="chat-input" rows="2" placeholder="Nhập tin nhắn cho ${escapeHtml(getDisplayName(convId))}... (Enter gửi, Shift+Enter xuống dòng)" onkeydown="handleChatKeydown(event)" class="flex-1 resize-none bg-white border border-[#E5E5E5] rounded-xl px-3.5 py-2 text-sm text-[#191919] placeholder-[#999] focus:outline-none focus:ring-2 focus:ring-[#07C160]/30 focus:border-[#07C160]"></textarea>
+            <button onclick="sendChatText()" class="h-10 px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-semibold shadow-sm transition shrink-0 flex items-center gap-1.5">
+              <span>Gửi</span><i class="fa-solid fa-paper-plane text-xs"></i>
+            </button>
+          </div>
+        </footer>
+      `;
+
+      const scroller = document.getElementById('chat-messages-scroll');
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    }
+
+    function renderMessageBubble(convId, m, idx, group) {
+      const isMe = m.senderId === PRIMARY_USER_ID;
+      const myReaction = m.reactions?.[PRIMARY_USER_ID];
+      const allReactions = Object.values(m.reactions || {});
+      const uniqueReacts = [...new Set(allReactions)];
+
+      const contentHtml = m.type === 'sticker'
+        ? renderStickerCard(m.sticker, false)
+        : `<div class="${isMe ? 'bubble-me' : 'bubble-other'} rounded-xl px-3.5 py-2 text-[14px] leading-relaxed shadow-sm whitespace-pre-wrap break-words max-w-[82vw] sm:max-w-[460px]">${escapeHtml(m.text)}</div>`;
+
+      return `
+        <div class="group flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''} fade-in">
+          ${renderAvatarHtml(m.senderId, 'w-9 h-9', 'text-xs')}
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[85%]">
+            ${group && !isMe ? `<span class="text-[11px] text-[#777] mb-0.5 px-1">${escapeHtml(getDisplayName(m.senderId))}</span>` : ''}
+            <div class="relative flex items-center gap-1.5 ${isMe ? 'flex-row-reverse' : ''}">
+              ${contentHtml}
+              <!-- Quick Reaction Picker on Hover -->
+              <div class="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition flex items-center bg-white border border-[#E5E5E5] rounded-full px-1.5 py-0.5 shadow-sm gap-0.5 z-10">
+                ${REACTION_EMOJIS.map(em => `
+                  <button onclick="toggleReaction('${convId}', '${m.id}', '${em}')" title="Thả ${em}" class="w-6 h-6 rounded-full hover:bg-[#F2F2F2] text-xs flex items-center justify-center ${myReaction === em ? 'bg-[#E4F7EC] ring-1 ring-[#07C160]' : ''}">${em}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 mt-1 px-1">
+              <span class="text-[10px] text-[#999]">${formatTime(m.ts)}</span>
+              ${uniqueReacts.length ? `
+                <button onclick="toggleReaction('${convId}', '${m.id}', '${myReaction || uniqueReacts[0]}')" title="Nhấn để bật/gỡ reaction của bạn" class="px-1.5 py-0.5 rounded-full bg-white border border-[#E5E5E5] shadow-sm text-[11px] flex items-center gap-1 hover:border-[#07C160]">
+                  <span>${uniqueReacts.join(' ')}</span>
+                  <span class="text-[#666] font-medium">${allReactions.length}</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleReaction(convId, msgId, emoji) {
+      const msgs = state.messages[convId] || [];
+      const m = msgs.find(x => x.id === msgId);
+      if (!m) return;
+      if (!m.reactions) m.reactions = {};
+      if (m.reactions[PRIMARY_USER_ID] === emoji) {
+        delete m.reactions[PRIMARY_USER_ID];
+      } else {
+        m.reactions[PRIMARY_USER_ID] = emoji;
+      }
+      saveState();
+      renderMain();
+    }
+
+    function handleChatKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChatText();
+      }
+    }
+
+    function sendChatText() {
+      const input = document.getElementById('chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      suggestedReplies = [];
+      pushMessage(state.activeConvId, {
+        id: 'm_' + Date.now(),
+        senderId: PRIMARY_USER_ID,
+        type: 'text',
+        text,
+        ts: Date.now(),
+        reactions: {}
+      });
+      triggerAutoReply(state.activeConvId, text);
+    }
+
+    function sendChatSticker(sticker) {
+      addRecentSticker(sticker);
+      pushMessage(state.activeConvId, {
+        id: 'm_' + Date.now(),
+        senderId: PRIMARY_USER_ID,
+        type: 'sticker',
+        sticker,
+        text: `[Sticker] ${sticker.label || ''}`,
+        ts: Date.now(),
+        reactions: {}
+      });
+      triggerAutoReply(state.activeConvId, `vừa gửi sticker "${sticker.label || 'biểu cảm'}"`);
+    }
+
+    function pushMessage(convId, msg) {
+      if (!state.messages[convId]) state.messages[convId] = [];
+      state.messages[convId].push(msg);
+      if (state.activeTab !== 'chat' || state.activeConvId !== convId) {
+        state.unreadCounts[convId] = (state.unreadCounts[convId] || 0) + 1;
+      }
+      saveState();
+      updateNavBadges();
+      renderSidebar();
+      if (state.activeTab === 'chat' && state.activeConvId === convId) {
+        renderMain();
+      }
+    }
+
+    function applySuggestedReply(index) {
+      const text = suggestedReplies[index];
+      const input = document.getElementById('chat-input');
+      if (input && text) {
+        input.value = text;
+        input.focus();
+      }
+      suggestedReplies = [];
+      renderMain();
+    }
+
+    function generateSuggestedReplies() {
+      const convId = state.activeConvId;
+      const msgs = state.messages[convId] || [];
+      const lastOther = [...msgs].reverse().find(m => m.senderId !== PRIMARY_USER_ID);
+      const lastText = (lastOther?.text || '').toLowerCase();
+
+      if (convId === 'u_ct') {
+        suggestedReplies = lastText.includes('ăn') || lastText.includes('ngủ') || lastText.includes('bữa')
+          ? ['Cậu cũng đừng thức khuya quá đó.', 'Biết rồi, tớ đang chuẩn bị ăn đây.', 'Cậu nhắc thế thì tớ nghe theo vậy.']
+          : ['Cảm ơn cậu nhé, để tớ xem lại phần đó.', 'Cậu xong chưa? Tớ vừa đẩy bản mới lên.', 'Ừm, cứ để tớ kiểm tra cùng cậu.'];
+      } else if (convId === 'u_byh') {
+        suggestedReplies = [
+          'Anh ơi, chuyện riêng tư em xin phép không trả lời nhé.',
+          'Ngoài giờ em nghỉ ngơi rồi, công việc sáng mai anh trao đổi trong nhóm giúp em.',
+          'Tối nay em có việc bận rồi ạ, em không đi riêng được.'
+        ];
+      } else if (convId === 'u_tgh') {
+        suggestedReplies = [
+          'Tui gửi file recap vô nhóm rồi bà check nha, trưa vẫn đi ăn với anh Gia Minh nha.',
+          'Chờ tui xíu, đang export bản mới nhất nè.',
+          'Đoạn cuối chủ yếu chốt deadline thứ 6 thôi bà.'
+        ];
+      } else if (convId === 'u_bad') {
+        suggestedReplies = [
+          'Cảm ơn anh Gia Minh đã hỗ trợ phần dự án, trưa nay vẫn quán cũ nhé anh.',
+          'Em gửi lại bản full để anh duyệt trước khi báo cáo sếp Cố Trạch ạ.',
+          'Vâng anh, em giữ nguyên phần phân tích số liệu để tránh nhầm ạ.'
+        ];
+      } else if (convId === 'u_tdn' || convId === 'u_hmk' || convId === 'u_clv') {
+        suggestedReplies = [
+          'Lịch của sếp Cố Trạch mọi người xem trực tiếp trên lịch chung giúp mình nha.',
+          'Mình đang tập trung chốt số liệu bên tài chính nên không rõ lịch riêng của sếp đâu.',
+          'Cảm ơn cậu nhé, để mình chuyển lời lại trong nhóm liên phòng ban.'
+        ];
+      } else if (convId === 'u_tmd' || convId === 'u_otk' || convId === 'u_ocs' || convId === 'g_fam') {
+        suggestedReplies = [
+          'Dạ con biết rồi ạ, cuối tuần con về ăn cơm nhà.',
+          'Con vẫn ổn, mọi người đừng lo nhé!',
+          'Dạ hôm nay trời mát hơn rồi, con có mang áo khoác ạ.'
+        ];
+      } else {
+        suggestedReplies = [
+          'Mình đã cập nhật tiến độ mới nhất rồi nhé.',
+          'Mọi người kiểm tra lại giúp mình phần log với.',
+          'Ok, mình chốt phương án này nha.'
+        ];
+      }
+      renderMain();
+    }
+
+    /*************************************************************************
+     * 7. AI REPLIES & ANTI-CONTEXT-DRIFT OFFLINE FALLBACK ENGINE
+     *************************************************************************/
+    function pickReplySender(convId) {
+      if (!isGroup(convId)) return convId === PRIMARY_USER_ID ? null : convId;
+      const group = state.groups[convId];
+      if (!group) return null;
+      const candidates = group.members.filter(id => id !== PRIMARY_USER_ID && state.characters[id]);
+      if (!candidates.length) return null;
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function pickGroupResponders(convId) {
+      if (!isGroup(convId)) {
+        return convId === PRIMARY_USER_ID ? [] : [convId];
+      }
+      const group = state.groups[convId];
+      if (!group) return [];
+      const candidates = group.members.filter(id => id !== PRIMARY_USER_ID && state.characters[id]);
+      if (!candidates.length) return [];
+      const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+      const count = Math.min(shuffled.length, 2 + (Math.random() > 0.45 ? 1 : 0)); // 2-3 members
+      return shuffled.slice(0, count);
+    }
+
+    async function triggerAutoReply(convId, userLastText) {
+      const responders = pickGroupResponders(convId);
+      if (!responders.length) return;
+
+      const now = Date.now();
+      const lastCd = cooldownMap[convId] || 0;
+      if (now - lastCd < 2000) return;
+      cooldownMap[convId] = now;
+
+      // Clear any previous pending timers for this conversation
+      if (replyTimers[convId]) {
+        replyTimers[convId].forEach(t => clearTimeout(t));
+      }
+      replyTimers[convId] = [];
+
+      const delaySec = Math.max(3, Math.min(60, Number(state.replyDelaySec) || 30));
+      const baseDelayMs = delaySec * 1000;
+
+      // Show subtle waiting/typing status during the ~30s wait
+      const firstId = responders[0];
+      typingMap[convId] = { senderId: firstId, name: getDisplayName(firstId) };
+      renderSidebar();
+      if (state.activeTab === 'chat' && state.activeConvId === convId) renderMain();
+
+      responders.forEach((senderId, idx) => {
+        const waitMs = idx === 0 ? baseDelayMs : baseDelayMs + idx * (3500 + Math.floor(Math.random() * 2500));
+        const timerId = setTimeout(async () => {
+          const sender = state.characters[senderId];
+          if (!sender) return;
+
+          typingMap[convId] = { senderId, name: getDisplayName(senderId) };
+          renderSidebar();
+          if (state.activeTab === 'chat' && state.activeConvId === convId) renderMain();
+
+          let replyText = null;
+          if (state.apiKey && state.apiKey.trim().length > 10) {
+            try {
+              replyText = await callGeminiAPI(convId, sender, userLastText);
+            } catch (err) {
+              console.warn('Gemini fallback triggered:', err.message);
+            }
+          }
+
+          if (!replyText) {
+            replyText = generateOfflineReply(convId, sender, userLastText);
+          }
+
+          // Clear typing only when the last scheduled responder finishes
+          if (idx === responders.length - 1) {
+            delete typingMap[convId];
+          }
+
+          pushMessage(convId, {
+            id: 'm_ai_' + Date.now() + '_' + idx,
+            senderId,
+            type: 'text',
+            text: replyText.trim(),
+            ts: Date.now(),
+            reactions: {}
+          });
+        }, waitMs);
+
+        replyTimers[convId].push(timerId);
+      });
+    }
+
+    async function callGeminiAPI(convId, sender, userLastText) {
+      const history = (state.messages[convId] || []).slice(-6).map(m => {
+        const who = m.senderId === PRIMARY_USER_ID ? 'Ôn Tĩnh Âm' : getDisplayName(m.senderId);
+        return `${who}: ${m.text}`;
+      }).join('\n');
+
+      const groupRule = isGroup(convId) ? `\nBối cảnh nhóm: ${state.groups[convId].name} (${state.groups[convId].topic}). Quy tắc: ${state.groups[convId].rule}.` : '';
+      const systemPrompt = `Bạn đang nhập vai ${sender.name} (${sender.role}).
+Mối quan hệ với Ôn Tĩnh Âm: ${sender.relationship}.
+Sắc thái: ${sender.vibe}.
+Xưng hô bắt buộc: ${sender.pronouns}.
+Ghi chú nhân vật: ${sender.note}.${groupRule}
+Quy tắc trả lời: Chỉ trả lời 1-2 câu ngắn gọn, tự nhiên như nhắn tin WeChat bằng tiếng Việt, bám sát tin nhắn cuối của Ôn Tĩnh Âm, KHÔNG lặp lại ý cũ, KHÔNG thêm tiền tố tên nhân vật.
+
+Lịch sử gần đây:
+${history}
+
+Ôn Tĩnh Âm vừa nhắn: "${userLastText}"`;
+
+      const model = state.modelName || 'gemini-2.5-flash';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: systemPrompt }] }],
+          generationConfig: { temperature: 0.85, maxOutputTokens: 160 }
+        })
+      });
+
+      if (res.status === 429) {
+        showToast('Gemini tạm chạm giới hạn 429 — đang dùng phản xạ offline.', 'info');
+        throw new Error('429');
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('Empty response');
+      return text.replace(/^["']|["']$/g, '').trim();
+    }
+
+    function generateOfflineReply(convId, sender, rawInput) {
+      const text = (rawInput || '').toLowerCase();
+      const recent = (state.messages[convId] || [])
+        .filter(m => m.senderId === sender.id)
+        .slice(-6)
+        .map(m => m.text);
+
+      const pickUnique = (arr) => {
+        const unused = arr.filter(x => !recent.includes(x));
+        const pool = unused.length ? unused : arr;
+        return pool[Math.floor(Math.random() * pool.length)];
+      };
+
+      const id = sender.id;
+      if (id === 'u_ct') {
+        if (/(ăn|cơm|đói|trưa|tối|cà phê)/.test(text)) return pickUnique([
+          'Cậu đừng bỏ bữa nữa, ăn xong rồi hãy xem tiếp. Không phải tôi lo đâu.',
+          'Uống ít cà phê thôi, tối lại không ngủ được. Để phần đó tôi xem giúp.',
+          'Tớ? À, tôi vừa ăn xong. Cậu nhớ ăn đúng giờ là được.'
+        ]);
+        if (/(ngủ|mệt|khuya|trực|giờ)/.test(text)) return pickUnique([
+          'Muộn rồi đấy, cậu nghỉ sớm đi. Có lỗi log tôi để sáng mai xử lý.',
+          'Cậu cứ cố thế thì ai chịu nổi. Đóng máy nghỉ chút đi.',
+          'Tôi không quản giờ giấc của cậu, nhưng nhìn đồng hồ xem mấy giờ rồi.'
+        ]);
+        if (/(đối soát|log|lỗi|sla|script|code|nhánh)/.test(text)) return pickUnique([
+          'Tôi vừa chạy lại rồi, số khớp hết. Cậu mở nhánh dev xem thử đi.',
+          'Đoạn đó tôi giữ riêng một bản backup cho cậu rồi, không cần lo.',
+          'Ừm, lỗi lệch dòng để tôi chỉnh. Cậu chỉ cần kiểm tra kết quả cuối.'
+        ]);
+        return pickUnique([
+          'Ừ, tôi nghe thấy rồi. Có gì khó cứ nhắn tôi.',
+          'Cậu nói thế làm tôi hơi khó phản bác đấy.',
+          'Không sao, cứ làm theo nhịp của cậu đi. Tôi vẫn ở đây.'
+        ]);
+      }
+
+      if (id === 'u_byh') {
+        if (/(không|bận|riêng tư|ngoài giờ|nghỉ|mai|sáng|nhóm)/.test(text)) return pickUnique([
+          'Sao em lạnh nhạt với anh thế? Ngoài giờ nhắn chút có mất gì đâu, đang đi với ai à?',
+          'Anh biết em bận nhưng đi ăn tối với anh một bữa rồi về cũng được mà.',
+          'Em rep chậm quá đấy, cứ né anh thế này là không hay đâu.'
+        ]);
+        if (/(sla|log|xong|gửi)/.test(text)) return pickUnique([
+          'Xong sớm thì tối nay rảnh không? Ra quán quen với anh uống vài ly nhé.',
+          'Anh nhận rồi, nhưng mà giọng em nghe căng thẳng quá, cuối tuần đi chơi riêng với anh cho thoải mái.',
+          'Giỏi đấy, nhớ rep tin nhắn đêm của anh nữa là hoàn hảo.'
+        ]);
+        return pickUnique([
+          'Sao em rep chậm thế, đang đi với ai à? Nhắn riêng cho anh chút đi.',
+          'Tối nay muộn rồi nhưng anh vẫn nhớ đến công việc của em... à nhớ em đấy.',
+          'Đừng có chỉ nói chuyện công việc với anh thế chứ, rảnh thì ra ngoài gặp anh một lát.'
+        ]);
+      }
+
+      if (id === 'u_tgh') {
+        if (/(trưa|ăn|gia minh)/.test(text)) return pickUnique([
+          'Chốt liền nha bà! Trưa nay kéo anh Gia Minh đi ăn quán mới mở đi.',
+          'Hú hú, tui đói lắm rồi nè, 12h đúng tụ mình xuống sảnh nhé bà.'
+        ]);
+        if (/(recap|file|slide|gửi)/.test(text)) return pickUnique([
+          'Ôi cứu tinh của tui!! Cảm ơn bà nhiều nha 🥰',
+          'Để tui mở xem liền, bà làm chỉn chu ghê á.',
+          'Chút tui bao bà ly trà sữa nè, thương quá trời!'
+        ]);
+        return pickUnique([
+          'Bà ơi đoạn đó hồi họp tui nghe không kịp, bà tóm lại 2 dòng được hông?',
+          'Nghe mà thấy deadline dí sát gáy rồi á bà ơi 😭',
+          'Tui cũng đang rối tung lên nè, bà xong trước thì hú tui với nha.'
+        ]);
+      }
+
+      if (id === 'u_bad') {
+        if (/(trưa|ăn|nước|gia hân)/.test(text)) return pickUnique([
+          'Trưa nay vẫn đi chung với em và Gia Hân chứ? Anh chọn quán rồi đấy.',
+          'Ừm, làm việc xong cứ đi ăn ngon lành đi, hôm nay anh bao.'
+        ]);
+        if (/(số liệu|báo cáo|khung|slide)/.test(text)) return pickUnique([
+          'Em làm kỹ lắm, có chỗ nào vướng cứ đẩy qua anh phụ một tay trước khi trình sếp Cố Trạch.',
+          'Ổn áp rồi, phần khung sườn anh đã chỉnh lại gọn gàng để cả nhóm dễ báo cáo.',
+          'Cứ giữ phong độ này nhé, có anh đỡ đầu bên dự án nên em yên tâm.'
+        ]);
+        return pickUnique([
+          'Ok em, việc này để anh hỗ trợ xử lý chung với em cho nhanh.',
+          'Đừng căng thẳng quá, có gì khó cứ nhắn anh xem cùng nhé.',
+          'Tốt lắm, chiều nay tổng hợp lại rồi gửi sếp Cố Trạch một thể.'
+        ]);
+      }
+
+      if (id === 'u_tdn') {
+        return pickUnique([
+          'Cảm ơn em nhé. Chị thấy dạo này sếp Cố Trạch hay hỏi thăm tiến độ bên tài chính lắm đấy 😊',
+          'Chiều nay chị sang gặp sếp bàn tài trợ sự kiện, em có muốn nhắn gì kèm không?',
+          'Chị cứ nghĩ bên em bận lắm chứ, hóa ra vẫn có thời gian trò chuyện với sếp Cố Trạch à.'
+        ]);
+      }
+
+      if (id === 'u_hmk') {
+        return pickUnique([
+          'Sếp Cố Trạch dạo này tăng ca nhiều quá, tớ lo anh ấy mệt nên hay gửi thêm đồ ngọt qua.',
+          'Cậu có biết chiều nay sếp rảnh khung mấy giờ không? Tớ định ghé đưa ít giấy tờ HR.',
+          'Cảm ơn cậu nha, có phần trà sữa tớ để riêng cho sếp rồi, cậu đừng quên chuyển giúp nhé.'
+        ]);
+      }
+
+      if (id === 'u_clv') {
+        return pickUnique([
+          'Ui, mình vừa chỉnh xong bản mockup mới, mong là sếp Cố Trạch sẽ khen hợp ý ✨',
+          'Sếp Cố Trạch nhìn lạnh lùng vậy thôi chứ lúc góp ý thiết kế cuốn lắm luôn ý!',
+          'Cậu làm gần sếp sướng thật đó, có gì nhắc hộ mình là mình đang chờ sếp duyệt nha.'
+        ]);
+      }
+
+      if (id === 'u_tgh') {
+        if (/(recap|file|slide|gửi)/.test(text)) return pickUnique([
+          'Ôi cứu tinh của tui!! Cảm ơn bà nhiều nha 🥰',
+          'Để tui mở xem liền, bà làm chỉn chu ghê á.',
+          'Chút tui bao bà ly trà sữa nè, thương quá trời!'
+        ]);
+        return pickUnique([
+          'Bà ơi đoạn đó hồi họp tui nghe không kịp, bà tóm lại 2 dòng được hông?',
+          'Nghe mà thấy deadline dí sát gáy rồi á bà ơi 😭',
+          'Tui cũng đang rối tung lên nè, bà xong trước thì hú tui với nha.'
+        ]);
+      }
+
+      if (id === 'u_bad') {
+        if (/(số liệu|báo cáo|khung|slide)/.test(text)) return pickUnique([
+          'Ừm phần sườn anh vạch sẵn rồi, em đắp số liệu vào là đẹp thôi.',
+          'Anh thấy bản em làm ổn rồi, để anh đứng tên trình bày cho sếp luôn nhé.',
+          'Cảm ơn em phối hợp, dự án này anh cũng để ý tiến độ sát lắm.'
+        ]);
+        return pickUnique([
+          'Ok em, cứ gửi qua anh tổng hợp lại rồi báo cáo cấp trên.',
+          'Nhóm mình phối hợp nhịp nhàng thế này là tốt nhất rồi.',
+          'Em cứ bám đúng định hướng anh đưa là chuẩn nhé.'
+        ]);
+      }
+
+      if (id === 'u_otk') {
+        return pickUnique([
+          'Cuối tuần rảnh thì về nhà đi em, anh mua sẵn đồ ngon rồi.',
+          'Đi làm mệt cũng nhớ ăn uống đầy đủ nha, đừng tiết kiệm sức.',
+          'Có ai ở công ty làm khó em thì nói anh nghe đấy.'
+        ]);
+      }
+
+      if (id === 'u_tmd') {
+        if (/(áo|lạnh|gió|mệt|khuya)/.test(text)) return pickUnique([
+          'Con nhớ giữ ấm cổ, tối về sớm mẹ hâm lại canh nóng cho.',
+          'Đừng thức khuya quá con nhé, sức khỏe vẫn là quan trọng nhất.'
+        ]);
+        return pickUnique([
+          'Cơm nhà mẹ nấu sẵn rồi, hôm nay con có về kịp ăn không?',
+          'Đi làm nhớ uống nhiều nước, chiều có mệt thì nghỉ chút nha con.',
+          'Con gái ngoan, cuối tuần cả nhà lại tụ họp ăn lẩu nhé.'
+        ]);
+      }
+
+      if (id === 'u_ocs') {
+        return pickUnique([
+          'Công việc ở Thâm Quyến thuận lợi là ba yên tâm rồi. Đừng tạo áp lực quá con nhé.',
+          'Rảnh thì gọi về cho mẹ con yên lòng. Cuối tuần nhớ nghỉ ngơi.',
+          'Làm quản lý vất vả hơn trước, con nhớ giữ gìn sức khỏe đấy.'
+        ]);
+      }
+
+      return pickUnique([
+        'Mình đã nhận thông tin nhé.',
+        'Ok, để mình xem lại rồi phản hồi ngay.'
+      ]);
+    }
+
+    /*************************************************************************
+     * 8. MOMENTS (VÒNG BẠN BÈ) VIEW
+     *************************************************************************/
+    function setMomentsFilter(filter) {
+      state.momentsFilter = filter;
+      saveState();
+      renderSidebar();
+      renderMain();
+    }
+
+    function renderMomentsView(main) {
+      const posts = state.moments
+        .filter(p => {
+          if (state.momentsFilter === 'mine') return p.authorId === PRIMARY_USER_ID;
+          if (state.momentsFilter === 'others') return p.authorId !== PRIMARY_USER_ID;
+          return true;
+        })
+        .sort((a, b) => b.ts - a.ts);
+
+      const coverStyle = state.cover?.type === 'url'
+        ? `background-image:url('${escapeHtml(state.cover.value)}'); background-size:cover; background-position:center;`
+        : `background:${state.cover?.value || COVER_PRESETS[0].css};`;
+
+      main.innerHTML = `
+        <!-- Top Moments Bar -->
+        <header class="h-[60px] shrink-0 pl-4 pr-14 sm:pl-6 sm:pr-20 bg-[#FFFFFF] border-b border-[#E5E5E5] flex items-center justify-between gap-3 z-10">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i class="fa-solid fa-compass text-[#07C160] text-lg shrink-0"></i>
+            <h1 class="text-[16px] font-semibold text-[#191919] truncate">Vòng bạn bè (Moments)</h1>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openCoverModal()" class="px-3 py-1.5 rounded-lg border border-[#E5E5E5] hover:bg-[#F5F5F5] text-xs font-medium text-[#333] flex items-center gap-1.5 transition whitespace-nowrap">
+              <i class="fa-regular fa-image text-[#07C160]"></i> Đổi ảnh bìa
+            </button>
+          </div>
+        </header>
+
+        <!-- Airy Bright Feed Scroll Container -->
+        <div class="flex-1 overflow-y-auto bg-[#F5F5F5]">
+          <div class="max-w-[740px] mx-auto bg-white min-h-full shadow-sm border-x border-[#EAEAEA] pb-12">
+
+            <!-- Editable Cover Photo & Profile Header -->
+            <div class="relative h-[190px] sm:h-[220px] w-full group cursor-pointer" style="${coverStyle}" onclick="openCoverModal()">
+              <div class="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent"></div>
+              <button type="button" class="opacity-0 group-hover:opacity-100 transition absolute top-3 right-3 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-[#191919] text-xs font-medium shadow-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-camera text-[#07C160]"></i> Đổi ảnh bìa
+              </button>
+              <div class="absolute -bottom-7 right-5 flex items-end gap-3.5" onclick="event.stopPropagation()">
+                <div class="text-right pb-9 drop-shadow-sm">
+                  <div class="text-lg font-bold text-white leading-tight">Ôn Tĩnh Âm</div>
+                  <div class="text-[11px] text-white/90">Trưởng nhóm KH tài chính</div>
+                </div>
+                <button type="button" onclick="openAvatarModal('u_me')" title="Đổi ảnh đại diện Ôn Tĩnh Âm" class="relative p-1 bg-white rounded-xl shadow-md border border-[#E5E5E5] group/av focus:outline-none">
+                  ${renderAvatarHtml('u_me', 'w-16 h-16', 'text-xl')}
+                  <span class="absolute inset-1 rounded-lg bg-black/0 group-hover/av:bg-black/30 transition flex items-center justify-center">
+                    <i class="fa-solid fa-camera text-white text-sm opacity-0 group-hover/av:opacity-100 transition"></i>
+                  </span>
+                  <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#07C160] border-2 border-white text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-camera text-[10px]"></i>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="px-4 sm:px-6 pt-11 pb-4">
+              <!-- Status Composer RIGHT AT THE TOP OF THE FEED -->
+              <div class="bg-[#F9FAFB] border border-[#E5E5E5] rounded-2xl p-3.5 sm:p-4 shadow-sm mb-5">
+                <div class="flex items-start gap-3">
+                  ${renderAvatarHtml('u_me', 'w-9 h-9', 'text-xs')}
+                  <div class="flex-1 min-w-0">
+                    <textarea id="moment-text-input" rows="2" placeholder="Hôm nay Ôn Tĩnh Âm đang nghĩ gì?" class="w-full bg-white border border-[#E5E5E5] rounded-xl px-3.5 py-2.5 text-sm text-[#191919] placeholder-[#999] focus:outline-none focus:ring-2 focus:ring-[#07C160]/30 focus:border-[#07C160] resize-none"></textarea>
+
+                    <!-- Draft Images / Sticker Preview -->
+                    ${(draftMoment.images.length || draftMoment.sticker) ? `
+                      <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                        ${draftMoment.images.map((url, idx) => `
+                          <div class="relative group w-20 h-20 rounded-xl overflow-hidden border border-[#E5E5E5]">
+                            <img src="${escapeHtml(url)}" class="w-full h-full object-cover" />
+                            <button onclick="removeDraftImage(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-[10px] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                          </div>
+                        `).join('')}
+                        ${draftMoment.sticker ? `
+                          <div class="relative">
+                            ${renderStickerCard(draftMoment.sticker, true)}
+                            <button onclick="draftMoment.sticker=null; renderMain();" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-black/60 text-white text-[10px] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+                          </div>
+                        ` : ''}
+                      </div>
+                    ` : ''}
+
+                    <!-- Composer Toolbar -->
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <select id="moment-tag-select" onchange="draftMoment.tag=this.value" class="bg-white border border-[#E5E5E5] rounded-lg px-2 py-1.5 text-xs text-[#333] focus:outline-none focus:border-[#07C160]">
+                          ${MOMENT_TAGS.map(t => `<option value="${t}" ${draftMoment.tag === t ? 'selected' : ''}>#${t}</option>`).join('')}
+                        </select>
+                        <button type="button" onclick="openAddImageModal()" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#E5E5E5] hover:border-[#07C160] text-xs font-medium text-[#333] flex items-center gap-1.5 transition">
+                          <i class="fa-regular fa-image text-[#07C160]"></i> Ảnh
+                        </button>
+                        <button type="button" onclick="openStickerPicker(event, 'moment')" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#E5E5E5] hover:border-[#07C160] text-xs font-medium text-[#333] flex items-center gap-1.5 transition">
+                          <i class="fa-regular fa-face-smile text-[#07C160]"></i> Sticker / GIF
+                        </button>
+                      </div>
+                      <button type="button" onclick="publishMoment()" class="px-4 py-1.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-semibold shadow-sm transition">
+                        Đăng bài
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Filter Tabs -->
+              <div class="flex items-center gap-1.5 mb-5 border-b border-[#EFEFEF] pb-3 overflow-x-auto">
+                ${[
+                  { key: 'all', label: 'Tất cả' },
+                  { key: 'mine', label: 'Của tôi' },
+                  { key: 'others', label: 'Bạn bè & đồng nghiệp' }
+                ].map(f => `
+                  <button onclick="setMomentsFilter('${f.key}')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition shrink-0 ${state.momentsFilter === f.key ? 'bg-[#07C160] text-white shadow-sm' : 'bg-[#F2F2F2] text-[#555] hover:bg-[#E7E7E7]'}">
+                    ${f.label}
+                  </button>
+                `).join('')}
+              </div>
+
+              <!-- Posts Feed -->
+              <div class="divide-y divide-[#EFEFEF]">
+                ${posts.length === 0 ? `<div class="py-12 text-center text-sm text-[#888]">Chưa có bài viết nào ở mục này.</div>` : ''}
+                ${posts.map(p => renderMomentCard(p)).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMomentCard(p) {
+      const isMine = p.authorId === PRIMARY_USER_ID;
+      const liked = (p.likes || []).includes(PRIMARY_USER_ID);
+      const likerNames = (p.likes || []).map(id => getDisplayName(id)).join(', ');
+
+      return `
+        <article class="py-5 flex items-start gap-3.5 fade-in">
+          <button onclick="openConversation('${p.authorId === PRIMARY_USER_ID ? 'u_ct' : p.authorId}')" class="shrink-0">
+            ${renderAvatarHtml(p.authorId, 'w-10 h-10', 'text-xs')}
+          </button>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[14px] font-semibold text-[#576B95] truncate">${escapeHtml(getDisplayName(p.authorId))}</span>
+                ${p.tag ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#E8F7EE] text-[#07C160] font-medium shrink-0">#${escapeHtml(p.tag)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] text-[#999]">${formatTime(p.ts)}</span>
+                ${isMine ? `<button onclick="deleteMoment('${p.id}')" title="Xóa bài viết" class="text-[#999] hover:text-[#FA5151] text-xs px-1.5 py-0.5 rounded"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+              </div>
+            </div>
+
+            ${p.text ? `<p class="mt-1.5 text-[14px] text-[#191919] leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(p.text)}</p>` : ''}
+
+            ${(p.images && p.images.length) ? `
+              <div class="mt-2.5 grid ${p.images.length === 1 ? 'grid-cols-1 max-w-[340px]' : p.images.length === 2 ? 'grid-cols-2 max-w-[420px]' : 'grid-cols-3 max-w-[480px]'} gap-1.5">
+                ${p.images.map(url => `
+                  <img src="${escapeHtml(url)}" onclick="openImageLightbox('${escapeHtml(url)}')" class="w-full ${p.images.length === 1 ? 'max-h-[260px]' : 'h-32'} object-cover rounded-xl border border-[#EFEFEF] cursor-zoom-in" />
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${p.sticker ? `<div class="mt-2.5">${renderStickerCard(p.sticker, true)}</div>` : ''}
+
+            <!-- Action Row -->
+            <div class="mt-3 flex items-center gap-3">
+              <button onclick="toggleMomentLike('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition ${liked ? 'bg-[#FFF0F0] text-[#FA5151]' : 'bg-[#F5F5F5] text-[#555] hover:bg-[#EAEAEA]'}">
+                <i class="${liked ? 'fa-solid' : 'fa-regular'} fa-heart"></i> ${liked ? 'Đã thích' : 'Thích'} (${(p.likes || []).length})
+              </button>
+              <button onclick="focusCommentInput('${p.id}')" class="px-2.5 py-1 rounded-lg bg-[#F5F5F5] hover:bg-[#EAEAEA] text-[#555] text-xs font-medium flex items-center gap-1.5 transition">
+                <i class="fa-regular fa-comment"></i> Bình luận (${(p.comments || []).length})
+              </button>
+            </div>
+
+            <!-- Likes & Comments Box (WeChat Light Style) -->
+            <div class="mt-2.5 bg-[#F7F7F7] rounded-xl overflow-hidden border border-[#EFEFEF]">
+              ${(p.likes && p.likes.length) ? `
+                <div class="px-3 py-2 text-xs text-[#576B95] flex items-center gap-1.5 border-b border-[#ECECEC]">
+                  <i class="fa-regular fa-heart text-[#576B95] text-[11px]"></i>
+                  <span class="font-medium">${escapeHtml(likerNames)}</span>
+                </div>
+              ` : ''}
+
+              ${(p.comments && p.comments.length) ? `
+                <div class="px-3 py-2 space-y-2">
+                  ${p.comments.map(c => `
+                    <div class="text-xs leading-relaxed">
+                      <span class="font-semibold text-[#576B95]">${escapeHtml(getDisplayName(c.authorId))}:</span>
+                      ${c.text ? `<span class="text-[#191919] ml-1">${escapeHtml(c.text)}</span>` : ''}
+                      ${c.sticker ? `<div class="mt-1">${renderStickerCard(c.sticker, true)}</div>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <!-- Comment Input -->
+              <div class="px-2.5 py-2 bg-[#F2F2F2] flex items-center gap-1.5 border-t border-[#EAEAEA]">
+                <button onclick="openStickerPicker(event, 'comment', '${p.id}')" title="Gửi sticker bình luận" class="w-7 h-7 rounded-lg hover:bg-white text-[#555] flex items-center justify-center shrink-0">
+                  <i class="fa-regular fa-face-smile text-[#07C160]"></i>
+                </button>
+                <input id="comment-input-${p.id}" type="text" placeholder="Viết bình luận..." onkeydown="if(event.key==='Enter') submitComment('${p.id}')" class="flex-1 bg-white border border-[#E5E5E5] rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-[#07C160]" />
+                <button onclick="submitComment('${p.id}')" class="px-2.5 py-1 rounded-lg bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-medium shrink-0">Gửi</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function publishMoment() {
+      const input = document.getElementById('moment-text-input');
+      const text = (input?.value || '').trim();
+      if (!text && !draftMoment.images.length && !draftMoment.sticker) {
+        showToast('Hãy nhập nội dung, chọn ảnh hoặc sticker trước khi đăng!', 'error');
+        return;
+      }
+      const post = {
+        id: 'post_' + Date.now(),
+        authorId: PRIMARY_USER_ID,
+        text,
+        tag: draftMoment.tag || 'Đời sống',
+        images: [...draftMoment.images],
+        sticker: draftMoment.sticker,
+        ts: Date.now(),
+        likes: [],
+        comments: []
+      };
+      state.moments.unshift(post);
+      draftMoment = { images: [], sticker: null, tag: 'Công việc' };
+      saveState();
+      renderSidebar();
+      renderMain();
+      showToast('Đã đăng bài lên Vòng bạn bè!', 'success');
+
+      // Optional in-character AI reaction comment (never u_me)
+      if (state.autoMomentComments) {
+        setTimeout(() => {
+          const responders = ['u_ct', 'u_tgh', 'u_otk', 'u_tmd'];
+          const who = responders[Math.floor(Math.random() * responders.length)];
+          const target = state.moments.find(x => x.id === post.id);
+          if (!target) return;
+          if (!target.likes.includes(who)) target.likes.push(who);
+          const commentPool = {
+            u_ct: ['Hôm nay thấy cậu đăng bài là ổn rồi. Nhớ nghỉ sớm.', 'Cập nhật nhanh đấy, đừng cố quá sức.'],
+            u_tgh: ['Trời ơi xịn quá bà ơi, thích nha!', 'Thả tim liền nè bà 🥰'],
+            u_otk: ['Nhìn em gái anh dạo này năng động hơn hẳn.', 'Cuối tuần rảnh về nhà nhé!'],
+            u_tmd: ['Con nhớ ăn uống đầy đủ và mang áo khoác nhé.']
+          };
+          const list = commentPool[who] || ['Thích bài này quá!'];
+          target.comments.push({
+            id: 'c_auto_' + Date.now(),
+            authorId: who,
+            text: list[Math.floor(Math.random() * list.length)],
+            sticker: null,
+            ts: Date.now()
+          });
+          saveState();
+          if (state.activeTab === 'moments') renderMain();
+        }, 1600);
+      }
+    }
+
+    function deleteMoment(postId) {
+      const p = state.moments.find(x => x.id === postId);
+      if (!p || p.authorId !== PRIMARY_USER_ID) return;
+      state.moments = state.moments.filter(x => x.id !== postId);
+      saveState();
+      renderSidebar();
+      renderMain();
+      showToast('Đã xóa bài viết.', 'info');
+    }
+
+    function toggleMomentLike(postId) {
+      const p = state.moments.find(x => x.id === postId);
+      if (!p) return;
+      if (!p.likes) p.likes = [];
+      const idx = p.likes.indexOf(PRIMARY_USER_ID);
+      if (idx >= 0) p.likes.splice(idx, 1);
+      else p.likes.push(PRIMARY_USER_ID);
+      saveState();
+      renderMain();
+    }
+
+    function focusCommentInput(postId) {
+      const el = document.getElementById(`comment-input-${postId}`);
+      if (el) el.focus();
+    }
+
+    function submitComment(postId) {
+      const input = document.getElementById(`comment-input-${postId}`);
+      const text = (input?.value || '').trim();
+      if (!text) return;
+      const p = state.moments.find(x => x.id === postId);
+      if (!p) return;
+      p.comments.push({ id: 'c_' + Date.now(), authorId: PRIMARY_USER_ID, text, sticker: null, ts: Date.now() });
+      input.value = '';
+      saveState();
+      renderMain();
+    }
+
+    function submitCommentSticker(postId, sticker) {
+      const p = state.moments.find(x => x.id === postId);
+      if (!p) return;
+      addRecentSticker(sticker);
+      p.comments.push({ id: 'c_' + Date.now(), authorId: PRIMARY_USER_ID, text: '', sticker, ts: Date.now() });
+      saveState();
+      renderMain();
+    }
+
+    function removeDraftImage(idx) {
+      draftMoment.images.splice(idx, 1);
+      renderMain();
+    }
+
+    /*************************************************************************
+     * 9. CONTACTS, GROUPS & SETTINGS VIEWS
+     *************************************************************************/
+    function renderContactsOverview(main) {
+      const chars = Object.values(state.characters).filter(c => c.id !== PRIMARY_USER_ID);
+      main.innerHTML = `
+        <header class="h-[60px] shrink-0 px-6 bg-white border-b border-[#E5E5E5] flex items-center justify-between">
+          <h1 class="text-[16px] font-semibold">Danh bạ nhân vật</h1>
+          <span class="text-xs text-[#777]">${chars.length} liên hệ</span>
+        </header>
+        <div class="flex-1 overflow-y-auto p-6 bg-[#F5F5F5]">
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl mx-auto">
+            ${chars.map(c => `
+              <div class="bg-white rounded-2xl border border-[#E5E5E5] p-4 shadow-sm flex flex-col gap-3">
+                <div class="flex items-center gap-3">
+                  ${renderAvatarHtml(c.id, 'w-12 h-12', 'text-sm')}
+                  <div class="min-w-0">
+                    <div class="font-semibold text-[#191919] truncate">${escapeHtml(getDisplayName(c.id))}</div>
+                    <div class="text-xs text-[#777] truncate">${escapeHtml(c.role)}</div>
+                  </div>
+                </div>
+                <div class="text-xs text-[#555] space-y-1 bg-[#F7F7F7] rounded-xl p-2.5">
+                  <div><b>Quan hệ:</b> ${escapeHtml(c.relationship)}</div>
+                  <div><b>Sắc thái:</b> ${escapeHtml(c.vibe)}</div>
+                  <div><b>Xưng hô:</b> ${escapeHtml(c.pronouns)}</div>
+                </div>
+                <div class="flex items-center gap-2 mt-auto">
+                  <button onclick="openConversation('${c.id}')" class="flex-1 py-2 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-semibold transition">Nhắn tin</button>
+                  <button onclick="openCharacterModal('${c.id}')" class="px-3 py-2 rounded-xl border border-[#E5E5E5] hover:bg-[#F5F5F5] text-xs font-medium text-[#333] transition">Chỉnh sửa</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGroupsOverview(main) {
+      const grps = Object.values(state.groups);
+      main.innerHTML = `
+        <header class="h-[60px] shrink-0 px-6 bg-white border-b border-[#E5E5E5] flex items-center justify-between">
+          <h1 class="text-[16px] font-semibold">Danh sách nhóm chat</h1>
+          <span class="text-xs text-[#777]">${grps.length} nhóm</span>
+        </header>
+        <div class="flex-1 overflow-y-auto p-6 bg-[#F5F5F5]">
+          <div class="grid sm:grid-cols-2 gap-4 max-w-5xl mx-auto">
+            ${grps.map(g => `
+              <div class="bg-white rounded-2xl border border-[#E5E5E5] p-4 shadow-sm flex flex-col gap-3">
+                <div class="flex items-center gap-3">
+                  ${renderAvatarHtml(g.id, 'w-11 h-11', 'text-xs')}
+                  <div class="min-w-0">
+                    <div class="font-semibold text-[#191919] truncate">${escapeHtml(g.name)}</div>
+                    <div class="text-xs text-[#07C160] font-medium truncate">${escapeHtml(g.topic)}</div>
+                  </div>
+                </div>
+                <div class="text-xs text-[#666] bg-[#F7F7F7] rounded-xl p-2.5 leading-relaxed">
+                  <div><b>Thành viên:</b> ${g.members.map(id => escapeHtml(getDisplayName(id))).join(', ')}</div>
+                  <div class="mt-1"><b>Quy tắc:</b> ${escapeHtml(g.rule)}</div>
+                </div>
+                <button onclick="openConversation('${g.id}')" class="mt-auto py-2 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-semibold transition">Mở nhóm chat</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettingsView(main) {
+      main.innerHTML = `
+        <header class="h-[60px] shrink-0 px-4 sm:px-6 bg-white border-b border-[#E5E5E5] flex items-center gap-2">
+          <i class="fa-solid fa-gear text-[#07C160]"></i>
+          <h1 class="text-[16px] font-semibold">Cài đặt & Gemini API</h1>
+        </header>
+        <div class="flex-1 overflow-y-auto p-4 sm:p-8 bg-[#F5F5F5]">
+          <div class="max-w-2xl mx-auto space-y-5">
+            <!-- API Key Card -->
+            <div class="bg-white rounded-2xl border border-[#E5E5E5] p-5 shadow-sm">
+              <h2 class="text-sm font-semibold text-[#191919] flex items-center gap-2"><i class="fa-solid fa-key text-[#FA9D3B]"></i> Gemini API Key</h2>
+              <p class="text-xs text-[#777] mt-1 leading-relaxed">Nhập khóa API để nhân vật phản hồi bằng AI thông minh. Nếu để trống hoặc chạm giới hạn 429, hệ thống sẽ tự động chuyển sang <b>Phản xạ ngữ cảnh Offline</b>.</p>
+              <div class="mt-3 flex flex-col sm:flex-row gap-2">
+                <input id="settings-api-key" type="password" value="${escapeHtml(state.apiKey || '')}" placeholder="AIzaSy..." class="flex-1 bg-[#F9FAFB] border border-[#E5E5E5] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#07C160]" />
+                <select id="settings-model" class="bg-[#F9FAFB] border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#07C160]">
+                  <option value="gemini-2.5-flash" ${state.modelName === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash</option>
+                  <option value="gemini-2.0-flash" ${state.modelName === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash</option>
+                </select>
+                <button onclick="saveSettingsFromView()" class="px-4 py-2 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-semibold transition">Lưu</button>
+              </div>
+            </div>
+
+            <!-- Moments Behavior -->
+            <div class="bg-white rounded-2xl border border-[#E5E5E5] p-5 shadow-sm flex items-center justify-between gap-4">
+              <div>
+                <h2 class="text-sm font-semibold text-[#191919]">Nhân vật tự bình luận Moments</h2>
+                <p class="text-xs text-[#777] mt-0.5">Khi Ôn Tĩnh Âm đăng status mới, một nhân vật liên quan sẽ tự thả tim và bình luận.</p>
+              </div>
+              <label class="inline-flex items-center cursor-pointer">
+                <input type="checkbox" ${state.autoMomentComments ? 'checked' : ''} onchange="state.autoMomentComments=this.checked; saveState();" class="sr-only peer" />
+                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-[#07C160] relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+              </label>
+            </div>
+
+            <!-- Reply Delay Configuration -->
+            <div class="bg-white rounded-2xl border border-[#E5E5E5] p-5 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm font-semibold text-[#191919] flex items-center gap-2"><i class="fa-regular fa-clock text-[#07C160]"></i> Thời gian chờ trả lời tin nhắn</h2>
+                <span id="delay-value-label" class="text-xs font-bold text-[#07C160] bg-[#E8F7EE] px-2.5 py-1 rounded-full">${state.replyDelaySec || 30} giây</span>
+              </div>
+              <p class="text-xs text-[#777] mt-1 leading-relaxed">Mặc định <b>30 giây</b> để tạo cảm giác chờ đợi tự nhiên. Bạn có thể kéo giảm xuống <b>3s</b> nếu muốn test nhanh.</p>
+              <input id="settings-reply-delay" type="range" min="3" max="60" value="${state.replyDelaySec || 30}" oninput="state.replyDelaySec=Number(this.value); document.getElementById('delay-value-label').textContent=this.value+' giây'; saveState();" class="w-full mt-3 accent-[#07C160]" />
+              <div class="flex justify-between text-[10px] text-[#999] mt-1">
+                <span>3s (nhanh)</span>
+                <span>30s (mặc định)</span>
+                <span>60s (chậm)</span>
+              </div>
+            </div>
+
+            <!-- Reset Data -->
+            <div class="bg-white rounded-2xl border border-[#FEE2E2] p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-[#DC2626]">Khôi phục dữ liệu mặc định</h2>
+                <p class="text-xs text-[#777] mt-0.5">Đưa toàn bộ tin nhắn, Moments, nhân vật và ảnh bìa về trạng thái ban đầu.</p>
+              </div>
+              <button onclick="resetAllData()" class="px-4 py-2 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#DC2626] text-xs font-semibold transition shrink-0">
+                Khôi phục dữ liệu mặc định
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveSettingsFromView() {
+      state.apiKey = (document.getElementById('settings-api-key')?.value || '').trim();
+      state.modelName = document.getElementById('settings-model')?.value || 'gemini-2.5-flash';
+      saveState();
+      showToast('Đã lưu cấu hình Gemini API!', 'success');
+    }
+
+    /*************************************************************************
+     * 10. SHARED STICKER / GIF PICKER
+     *************************************************************************/
+    function addRecentSticker(sticker) {
+      const key = sticker.id || sticker.url;
+      state.recentStickers = [sticker, ...(state.recentStickers || []).filter(s => (s.id || s.url) !== key)].slice(0, 16);
+      saveState();
+    }
+
+    function openStickerPicker(event, target, postId = null) {
+      event.stopPropagation();
+      stickerPickerContext = { target, postId };
+      const pop = document.getElementById('sticker-popover');
+      const rect = event.currentTarget.getBoundingClientRect();
+      const top = Math.min(window.innerHeight - 320, Math.max(12, rect.top - 295));
+      const left = Math.min(window.innerWidth - 352, Math.max(12, rect.left));
+      pop.style.top = (target === 'chat' ? top : Math.min(window.innerHeight - 320, rect.bottom + 8)) + 'px';
+      pop.style.left = left + 'px';
+      pop.classList.remove('hidden');
+      renderStickerTabs();
+      renderStickerContent();
+    }
+
+    function closeStickerPicker() {
+      const pop = document.getElementById('sticker-popover');
+      if (pop) pop.classList.add('hidden');
+    }
+
+    function renderStickerTabs() {
+      const tabs = ['Messenger', 'IG', 'Zalo', 'GIF', 'Gần đây', 'URL'];
+      const el = document.getElementById('sticker-tabs');
+      el.innerHTML = tabs.map(t => `
+        <button onclick="activeStickerTab='${t}'; renderStickerTabs(); renderStickerContent();" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition ${activeStickerTab === t ? 'bg-[#07C160] text-white' : 'text-[#555] hover:bg-[#E5E5E5]'}">${t}</button>
+      `).join('');
+    }
+
+    function renderStickerContent() {
+      const el = document.getElementById('sticker-content');
+      if (activeStickerTab === 'URL') {
+        el.innerHTML = `
+          <div class="space-y-2.5 p-1">
+            <div class="text-xs text-[#666]">Dán link ảnh / GIF / Sticker trực tiếp:</div>
+            <input id="custom-sticker-url" type="url" placeholder="https://.../sticker.gif" class="w-full border border-[#E5E5E5] rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-[#07C160]" />
+            <input id="custom-sticker-label" type="text" placeholder="Tên ngắn (không bắt buộc)" class="w-full border border-[#E5E5E5] rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#07C160]" />
+            <button onclick="addCustomStickerUrl()" class="w-full py-2 rounded-lg bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-semibold">Thêm & Sử dụng</button>
+            ${(state.customStickers || []).length ? `
+              <div class="pt-2 border-t border-[#EFEFEF] grid grid-cols-3 gap-2">
+                ${state.customStickers.map((s, i) => `
+                  <button onclick='selectSticker(${JSON.stringify(s).replace(/'/g, "&#39;")})' class="p-1 rounded-lg border border-[#E5E5E5] hover:border-[#07C160] overflow-hidden">
+                    <img src="${escapeHtml(s.url)}" class="w-full h-16 object-cover rounded" />
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      const list = activeStickerTab === 'Gần đây'
+        ? (state.recentStickers || [])
+        : (STICKER_LIBRARY[activeStickerTab] || []);
+
+      if (!list.length) {
+        el.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-[#888]">Chưa có sticker nào ở mục này.</div>`;
+        return;
+      }
+
+      el.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          ${list.map(s => `
+            <button onclick='selectSticker(${JSON.stringify(s).replace(/'/g, "&#39;")})' class="p-1.5 rounded-xl hover:bg-[#F5F5F5] flex items-center justify-center transition">
+              ${renderStickerCard(s, true)}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function addCustomStickerUrl() {
+      const url = (document.getElementById('custom-sticker-url')?.value || '').trim();
+      const label = (document.getElementById('custom-sticker-label')?.value || '').trim() || 'Sticker URL';
+      if (!url) return showToast('Vui lòng nhập URL ảnh/GIF!', 'error');
+      const sticker = { id: 'cu_' + Date.now(), type: 'url', url, label };
+      state.customStickers.unshift(sticker);
+      saveState();
+      selectSticker(sticker);
+    }
+
+    function selectSticker(sticker) {
+      if (!stickerPickerContext) return;
+      const { target, postId } = stickerPickerContext;
+      closeStickerPicker();
+      if (target === 'chat') {
+        sendChatSticker(sticker);
+      } else if (target === 'moment') {
+        draftMoment.sticker = sticker;
+        addRecentSticker(sticker);
+        renderMain();
+      } else if (target === 'comment' && postId) {
+        submitCommentSticker(postId, sticker);
+      }
+    }
+
+    /*************************************************************************
+     * 11. MODALS (LIGHT, CLEAN, NO HEAVY DARK OVERLAYS)
+     *************************************************************************/
+    function openModal(html) {
+      const root = document.getElementById('modal-root');
+      root.innerHTML = `<div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-[#E5E5E5] overflow-hidden fade-in" onclick="event.stopPropagation()">${html}</div>`;
+      root.classList.remove('hidden');
+      root.onclick = closeModal;
+    }
+
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.innerHTML = '';
+    }
+
+    function openCharacterModal(charId) {
+      const c = state.characters[charId];
+      if (!c) return;
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Tùy chỉnh nhân vật: ${escapeHtml(c.name)}</h3>
+          <button onclick="closeModal()" class="text-[#777] hover:text-[#191919]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5 space-y-3 text-sm">
+          <div>
+            <label class="block text-xs font-medium text-[#666] mb-1">Biệt danh hiển thị</label>
+            <input id="mod-char-nick" type="text" value="${escapeHtml(c.nickname || '')}" placeholder="Để trống dùng tên gốc" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#07C160]" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#666] mb-1">Mối quan hệ với Ôn Tĩnh Âm</label>
+            <select id="mod-char-rel" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#07C160]">
+              ${RELATIONSHIP_OPTIONS.map(r => `<option value="${r}" ${c.relationship === r ? 'selected' : ''}>${r}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-[#666] mb-1">Xưng hô</label>
+              <input id="mod-char-pro" type="text" value="${escapeHtml(c.pronouns || '')}" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#07C160]" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#666] mb-1">Sắc thái / Vibe</label>
+              <input id="mod-char-vibe" type="text" value="${escapeHtml(c.vibe || '')}" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#07C160]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#666] mb-1">Ghi chú phản hồi / ngữ cảnh</label>
+            <textarea id="mod-char-note" rows="2" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#07C160]">${escapeHtml(c.note || '')}</textarea>
+          </div>
+          <div class="pt-2 flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[#F2F2F2] hover:bg-[#E5E5E5] text-xs font-medium">Hủy</button>
+            <button onclick="saveCharacterModal('${charId}')" class="px-4 py-2 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-semibold">Lưu thay đổi</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveCharacterModal(charId) {
+      const c = state.characters[charId];
+      if (!c) return;
+      c.nickname = document.getElementById('mod-char-nick').value.trim();
+      c.relationship = document.getElementById('mod-char-rel').value;
+      c.pronouns = document.getElementById('mod-char-pro').value.trim();
+      c.vibe = document.getElementById('mod-char-vibe').value.trim();
+      c.note = document.getElementById('mod-char-note').value.trim();
+      saveState();
+      closeModal();
+      renderSidebar();
+      renderMain();
+      showToast('Đã cập nhật tùy chỉnh nhân vật!', 'success');
+    }
+
+    function openBackgroundModal(convId) {
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Nền cuộc trò chuyện</h3>
+          <button onclick="closeModal()" class="text-[#777] hover:text-[#191919]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            ${CHAT_BG_PRESETS.map(p => `
+              <button onclick="setChatBg('${convId}', '${p.value}')" class="h-14 rounded-xl border border-[#E5E5E5] hover:border-[#07C160] text-xs font-medium text-[#333] shadow-sm transition" style="background:${p.value}">${p.label}</button>
+            `).join('')}
+          </div>
+          <div class="pt-2 border-t border-[#EFEFEF]">
+            <label class="block text-xs font-medium text-[#666] mb-1">Hoặc URL ảnh nền</label>
+            <div class="flex gap-2">
+              <input id="mod-bg-url" type="url" placeholder="https://..." class="flex-1 border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#07C160]" />
+              <button onclick="setChatBgUrl('${convId}')" class="px-3 py-1.5 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Áp dụng</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function setChatBg(convId, val) {
+      state.chatBackgrounds[convId] = val;
+      saveState();
+      closeModal();
+      renderMain();
+    }
+
+    function setChatBgUrl(convId) {
+      const url = (document.getElementById('mod-bg-url')?.value || '').trim();
+      if (!url) return;
+      state.chatBackgrounds[convId] = `url('${url}') center/cover no-repeat`;
+      saveState();
+      closeModal();
+      renderMain();
+    }
+
+    function openCoverModal() {
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Đổi ảnh bìa Moments</h3>
+          <button onclick="closeModal()" class="text-[#777] hover:text-[#191919]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            ${COVER_PRESETS.map(p => `
+              <button onclick="setCover('gradient', '${p.css}')" class="h-16 rounded-xl border border-[#E5E5E5] hover:border-[#07C160] text-xs font-medium text-[#191919] shadow-sm" style="background:${p.css}">${p.label}</button>
+            `).join('')}
+          </div>
+          <div class="pt-2 border-t border-[#EFEFEF]">
+            <label class="block text-xs font-medium text-[#666] mb-1">URL ảnh bìa tùy chỉnh</label>
+            <div class="flex gap-2">
+              <input id="mod-cover-url" type="url" placeholder="https://..." class="flex-1 border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#07C160]" />
+              <button onclick="applyCoverUrl()" class="px-3 py-1.5 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Đặt làm bìa</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function setCover(type, value) {
+      state.cover = { type, value };
+      saveState();
+      closeModal();
+      if (state.activeTab === 'moments') renderMain();
+      showToast('Đã cập nhật ảnh bìa Moments!', 'success');
+    }
+
+    function applyCoverUrl() {
+      const url = (document.getElementById('mod-cover-url')?.value || '').trim();
+      if (!url) return showToast('Vui lòng nhập URL ảnh!', 'error');
+      setCover('url', url);
+    }
+
+    function openAvatarModal(charId) {
+      const c = state.characters[charId];
+      if (!c) return;
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Đổi ảnh đại diện: ${escapeHtml(c.name)}</h3>
+          <button onclick="closeModal()" class="text-[#777] hover:text-[#191919]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5 space-y-4">
+          <div class="flex items-center gap-4">
+            ${renderAvatarHtml(charId, 'w-16 h-16', 'text-xl')}
+            <div class="flex-1 space-y-2">
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-semibold cursor-pointer shadow-sm transition">
+                <i class="fa-solid fa-upload"></i> Tải ảnh từ máy tính
+                <input type="file" accept="image/*" class="hidden" onchange="handleAvatarFileUpload(event, '${charId}')" />
+              </label>
+              <div class="text-[11px] text-[#888]">Ảnh được lưu cục bộ trên trình duyệt.</div>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-[#EFEFEF]">
+            <label class="block text-xs font-medium text-[#666] mb-1.5">Hoặc dán URL ảnh đại diện</label>
+            <div class="flex gap-2">
+              <input id="mod-avatar-url" type="url" value="${escapeHtml(c.avatarUrl || '')}" placeholder="https://..." class="flex-1 border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#07C160]" />
+              <button onclick="applyAvatarUrl('${charId}')" class="px-3 py-1.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-semibold">Áp dụng</button>
+            </div>
+          </div>
+          <div class="pt-2 flex items-center justify-between">
+            <button onclick="resetAvatar('${charId}')" class="px-3 py-1.5 rounded-xl bg-[#F2F2F2] hover:bg-[#E5E5E5] text-[#555] text-xs font-medium transition">
+              Khôi phục mặc định (${escapeHtml(c.initials)})
+            </button>
+            <button onclick="closeModal()" class="px-4 py-1.5 rounded-xl border border-[#E5E5E5] hover:bg-[#F5F5F5] text-xs font-medium">Đóng</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function handleAvatarFileUpload(event, charId) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target?.result;
+        if (dataUrl && state.characters[charId]) {
+          state.characters[charId].avatarUrl = dataUrl;
+          saveState();
+          closeModal();
+          renderAll();
+          showToast('Đã cập nhật ảnh đại diện!', 'success');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyAvatarUrl(charId) {
+      const url = (document.getElementById('mod-avatar-url')?.value || '').trim();
+      if (!url) return showToast('Vui lòng nhập URL ảnh!', 'error');
+      if (state.characters[charId]) {
+        state.characters[charId].avatarUrl = url;
+        saveState();
+        closeModal();
+        renderAll();
+        showToast('Đã cập nhật ảnh đại diện!', 'success');
+      }
+    }
+
+    function resetAvatar(charId) {
+      if (state.characters[charId]) {
+        delete state.characters[charId].avatarUrl;
+        saveState();
+        closeModal();
+        renderAll();
+        showToast('Đã khôi phục ảnh đại diện mặc định!', 'info');
+      }
+    }
+
+    function addDraftImage(url) {
+      if (!url) return;
+      draftMoment.images.push(url);
+      closeModal();
+      renderMain();
+    }
+
+    function addDraftImageFromInput() {
+      const url = (document.getElementById('mod-post-img-url')?.value || '').trim();
+      if (!url) return showToast('Vui lòng nhập URL ảnh!', 'error');
+      addDraftImage(url);
+    }
+
+    function openApiKeyModal() {
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Cấu hình Gemini API Key</h3>
+          <button onclick="closeModal()" class="text-[#777] hover:text-[#191919]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5 space-y-3 text-xs">
+          <p class="text-[#666] leading-relaxed">Khóa được lưu an toàn trong <b>localStorage</b> của trình duyệt. Khi thiếu key hoặc dính 429, ứng dụng tự động dùng phản xạ offline theo đúng tính cách từng nhân vật.</p>
+          <input id="mod-api-key" type="password" value="${escapeHtml(state.apiKey || '')}" placeholder="AIzaSy..." class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#07C160]" />
+          <div class="flex justify-end gap-2 pt-1">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[#F2F2F2] text-xs font-medium">Đóng</button>
+            <button onclick="state.apiKey=document.getElementById('mod-api-key').value.trim(); saveState(); closeModal(); showToast('Đã lưu API Key!', 'success');" class="px-4 py-2 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Lưu Key</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openGroupInfoModal(groupId) {
+      const g = state.groups[groupId];
+      if (!g) return;
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
+          <h3 class="text-sm font-semibold">${escapeHtml(g.name)}</h3>
+          <button onclick="closeModal()" class="text-[#777] hover:text-[#191919]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5 space-y-3 text-xs text-[#444]">
+          <div><b>Chủ đề:</b> ${escapeHtml(g.topic)}</div>
+          <div><b>Quy tắc tự rep:</b> ${escapeHtml(g.rule)}</div>
+          <div class="pt-2 border-t border-[#EFEFEF]">
+            <div class="font-semibold mb-2">Thành viên (${g.members.length})</div>
+            <div class="flex flex-wrap gap-2">
+              ${g.members.map(id => `
+                <div class="flex items-center gap-1.5 bg-[#F5F5F5] px-2.5 py-1 rounded-full">
+                  ${renderAvatarHtml(id, 'w-5 h-5', 'text-[9px]')}
+                  <span>${escapeHtml(getDisplayName(id))}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function openNewChatModal() {
+      const list = Object.values(state.characters).filter(c => c.id !== PRIMARY_USER_ID);
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
+          <h3 class="text-sm font-semibold">Bắt đầu trò chuyện mới</h3>
+          <button onclick="closeModal()" class="text-[#777] hover:text-[#191919]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-3 max-h-[340px] overflow-y-auto space-y-1">
+          ${list.map(c => `
+            <button onclick="closeModal(); openConversation('${c.id}')" class="w-full p-2.5 rounded-xl hover:bg-[#F5F5F5] flex items-center gap-3 text-left">
+              ${renderAvatarHtml(c.id, 'w-9 h-9', 'text-xs')}
+              <div>
+                <div class="text-sm font-semibold text-[#191919]">${escapeHtml(getDisplayName(c.id))}</div>
+                <div class="text-[11px] text-[#777]">${escapeHtml(c.role)}</div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      `);
+    }
+
+    function openImageLightbox(url) {
+      openModal(`<img src="${escapeHtml(url)}" class="w-full max-h-[82vh] object-contain bg-white" />`);
+    }
+
+    /*************************************************************************
+     * 12. INITIALIZATION
+     *************************************************************************/
+    function renderAll() {
+      updateRailAvatar();
+      updateNavBadges();
+      renderSidebar();
+      renderMain();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
