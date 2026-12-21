@@ -75,13 +75,13 @@
     .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   </style>
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col">
+<body class="h-[100dvh] w-screen overflow-hidden flex flex-col">
 
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Main App Shell (3 columns desktop, responsive mobile) -->
-  <div id="app" class="flex flex-1 h-full w-full overflow-hidden bg-white">
+  <div id="app" class="flex flex-1 min-h-0 w-full overflow-hidden bg-white">
 
     <!-- Column 1: Far-left Vertical Navigation Rail (Bright WeChat Theme) -->
     <nav id="nav-rail" class="hidden md:flex flex-col items-center justify-between w-[68px] shrink-0 bg-[#F7F7F7] border-r border-[#E5E5E5] py-4 select-none z-20">
