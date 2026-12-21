@@ -562,6 +562,7 @@
     let stickerPickerContext = null; // { target: 'chat' | 'moment' | 'comment', postId?: string }
     let activeStickerTab = 'Messenger';
     let suggestedReplies = [];
+    let replyingTo = null; // { convId, msgId, senderId, text, type, sticker }
 
     function loadState() {
       try {
@@ -865,8 +866,12 @@
           if (typingMap[id]) {
             preview = `<span class="text-[#07C160] font-medium">Đang gõ...</span>`;
           } else if (last) {
-            const prefix = last.senderId === PRIMARY_USER_ID ? 'Bạn: ' : (isGroup(id) ? `${getDisplayName(last.senderId).split(' ').pop()}: ` : '');
-            preview = escapeHtml(prefix + (last.type === 'sticker' ? `[Sticker] ${last.sticker?.label || ''}` : last.text));
+            if (last.recalled) {
+              preview = `<i>${last.senderId === PRIMARY_USER_ID ? 'Bạn' : escapeHtml(getDisplayName(last.senderId).split(' ').pop())} đã thu hồi tin nhắn</i>`;
+            } else {
+              const prefix = last.senderId === PRIMARY_USER_ID ? 'Bạn: ' : (isGroup(id) ? `${getDisplayName(last.senderId).split(' ').pop()}: ` : '');
+              preview = escapeHtml(prefix + (last.type === 'sticker' ? `[Sticker] ${last.sticker?.label || ''}` : last.text));
+            }
           }
           const timeStr = last ? formatTime(last.ts) : '';
           return `
@@ -1074,6 +1079,18 @@
 
         <!-- Chat Input Bar -->
         <footer class="bg-[#F7F7F7] border-t border-[#E5E5E5] px-3 sm:px-4 py-2.5 shrink-0">
+          ${replyingTo && replyingTo.convId === convId ? `
+            <div class="mb-2 px-3 py-1.5 rounded-xl bg-white border border-[#D5EAD9] flex items-center justify-between gap-2 text-xs shadow-sm fade-in">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-1 h-6 rounded-full bg-[#07C160] shrink-0"></span>
+                <div class="min-w-0">
+                  <div class="font-semibold text-[#07C160] text-[11px]">Trả lời ${escapeHtml(getDisplayName(replyingTo.senderId))}</div>
+                  <div class="text-[#555] truncate">${escapeHtml(replyingTo.type === 'sticker' ? `[Sticker] ${replyingTo.sticker?.label || ''}` : replyingTo.text)}</div>
+                </div>
+              </div>
+              <button onclick="cancelReply()" title="Hủy trả lời" class="w-6 h-6 rounded-lg hover:bg-[#F2F2F2] text-[#888] hover:text-[#333] flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          ` : ''}
           <div class="flex items-center gap-1.5 mb-2">
             <button id="chat-sticker-btn" onclick="openStickerPicker(event, 'chat')" class="px-2.5 py-1.5 rounded-lg hover:bg-[#EAEAEA] text-[#444] text-xs font-medium flex items-center gap-1.5 transition">
               <i class="fa-regular fa-face-smile text-[15px] text-[#07C160]"></i> Sticker / GIF
@@ -1097,13 +1114,29 @@
 
     function renderMessageBubble(convId, m, idx, group) {
       const isMe = m.senderId === PRIMARY_USER_ID;
+      if (m.recalled) {
+        return `
+          <div class="flex justify-center my-2 fade-in">
+            <span class="px-3 py-1 rounded-full bg-black/5 text-[11px] text-[#888] italic">
+              ${isMe ? 'Bạn đã thu hồi một tin nhắn' : `${escapeHtml(getDisplayName(m.senderId))} đã thu hồi một tin nhắn`}
+            </span>
+          </div>
+        `;
+      }
       const myReaction = m.reactions?.[PRIMARY_USER_ID];
       const allReactions = Object.values(m.reactions || {});
       const uniqueReacts = [...new Set(allReactions)];
 
+      const quoteHtml = m.replyTo ? `
+        <div class="mb-1.5 px-2.5 py-1 rounded-lg ${isMe ? 'bg-black/5 border-l-2 border-[#07C160]' : 'bg-[#F5F5F5] border-l-2 border-[#576B95]'} text-[11px] max-w-[82vw] sm:max-w-[420px]">
+          <div class="font-semibold ${isMe ? 'text-[#067a3d]' : 'text-[#576B95]'} truncate">${escapeHtml(getDisplayName(m.replyTo.senderId))}</div>
+          <div class="text-[#555] truncate">${escapeHtml(m.replyTo.type === 'sticker' ? `[Sticker] ${m.replyTo.sticker?.label || ''}` : m.replyTo.text)}</div>
+        </div>
+      ` : '';
+
       const contentHtml = m.type === 'sticker'
-        ? renderStickerCard(m.sticker, false)
-        : `<div class="${isMe ? 'bubble-me' : 'bubble-other'} rounded-xl px-3.5 py-2 text-[14px] leading-relaxed shadow-sm whitespace-pre-wrap break-words max-w-[82vw] sm:max-w-[460px]">${escapeHtml(m.text)}</div>`;
+        ? `<div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">${quoteHtml}${renderStickerCard(m.sticker, false)}</div>`
+        : `<div class="${isMe ? 'bubble-me' : 'bubble-other'} rounded-xl px-3.5 py-2 text-[14px] leading-relaxed shadow-sm whitespace-pre-wrap break-words max-w-[82vw] sm:max-w-[460px]">${quoteHtml}${escapeHtml(m.text)}</div>`;
 
       return `
         <div class="group flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''} fade-in">
@@ -1112,11 +1145,14 @@
             ${group && !isMe ? `<span class="text-[11px] text-[#777] mb-0.5 px-1">${escapeHtml(getDisplayName(m.senderId))}</span>` : ''}
             <div class="relative flex items-center gap-1.5 ${isMe ? 'flex-row-reverse' : ''}">
               ${contentHtml}
-              <!-- Quick Reaction Picker on Hover -->
+              <!-- Quick Reaction, Reply & Recall Picker on Hover -->
               <div class="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition flex items-center bg-white border border-[#E5E5E5] rounded-full px-1.5 py-0.5 shadow-sm gap-0.5 z-10">
                 ${REACTION_EMOJIS.map(em => `
                   <button onclick="toggleReaction('${convId}', '${m.id}', '${em}')" title="Thả ${em}" class="w-6 h-6 rounded-full hover:bg-[#F2F2F2] text-xs flex items-center justify-center ${myReaction === em ? 'bg-[#E4F7EC] ring-1 ring-[#07C160]' : ''}">${em}</button>
                 `).join('')}
+                <span class="w-px h-4 bg-[#E5E5E5] mx-0.5"></span>
+                <button onclick="startReply('${convId}', '${m.id}')" title="Trả lời tin nhắn này" class="w-6 h-6 rounded-full hover:bg-[#E4F7EC] text-[#555] hover:text-[#07C160] text-[11px] flex items-center justify-center"><i class="fa-solid fa-reply"></i></button>
+                ${isMe ? `<button onclick="recallMessage('${convId}', '${m.id}')" title="Thu hồi tin nhắn" class="w-6 h-6 rounded-full hover:bg-[#FEE2E2] text-[#777] hover:text-[#FA5151] text-[11px] flex items-center justify-center"><i class="fa-solid fa-rotate-left"></i></button>` : ''}
               </div>
             </div>
             <div class="flex items-center gap-2 mt-1 px-1">
@@ -1147,6 +1183,47 @@
       renderMain();
     }
 
+    function startReply(convId, msgId) {
+      const msgs = state.messages[convId] || [];
+      const m = msgs.find(x => x.id === msgId);
+      if (!m || m.recalled) return;
+      replyingTo = {
+        convId,
+        msgId: m.id,
+        senderId: m.senderId,
+        text: m.text || '',
+        type: m.type || 'text',
+        sticker: m.sticker || null
+      };
+      renderMain();
+      setTimeout(() => {
+        const input = document.getElementById('chat-input');
+        if (input) input.focus();
+      }, 30);
+    }
+
+    function cancelReply() {
+      replyingTo = null;
+      renderMain();
+    }
+
+    function recallMessage(convId, msgId) {
+      const msgs = state.messages[convId] || [];
+      const m = msgs.find(x => x.id === msgId);
+      if (!m || m.senderId !== PRIMARY_USER_ID) return;
+      m.recalled = true;
+      m.text = '';
+      m.sticker = null;
+      m.reactions = {};
+      if (replyingTo && replyingTo.msgId === msgId) {
+        replyingTo = null;
+      }
+      saveState();
+      renderSidebar();
+      renderMain();
+      showToast('Đã thu hồi tin nhắn.', 'info');
+    }
+
     function handleChatKeydown(e) {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
@@ -1161,25 +1238,32 @@
       if (!text) return;
       input.value = '';
       suggestedReplies = [];
+      const quote = (replyingTo && replyingTo.convId === state.activeConvId) ? { ...replyingTo } : null;
+      replyingTo = null;
       pushMessage(state.activeConvId, {
         id: 'm_' + Date.now(),
         senderId: PRIMARY_USER_ID,
         type: 'text',
         text,
+        replyTo: quote,
         ts: Date.now(),
         reactions: {}
       });
-      triggerAutoReply(state.activeConvId, text);
+      const aiContext = quote ? `(Trả lời "${quote.type === 'sticker' ? 'sticker' : quote.text}") ${text}` : text;
+      triggerAutoReply(state.activeConvId, aiContext);
     }
 
     function sendChatSticker(sticker) {
       addRecentSticker(sticker);
+      const quote = (replyingTo && replyingTo.convId === state.activeConvId) ? { ...replyingTo } : null;
+      replyingTo = null;
       pushMessage(state.activeConvId, {
         id: 'm_' + Date.now(),
         senderId: PRIMARY_USER_ID,
         type: 'sticker',
         sticker,
         text: `[Sticker] ${sticker.label || ''}`,
+        replyTo: quote,
         ts: Date.now(),
         reactions: {}
       });
@@ -1320,12 +1404,12 @@
           renderSidebar();
           if (state.activeTab === 'chat' && state.activeConvId === convId) renderMain();
 
-          let replyText = null;
-          if (state.apiKey && state.apiKey.trim().length > 10) {
+          let replyText = '';
+          if (state.apiKey && state.apiKey.trim()) {
             try {
               replyText = await callGeminiAPI(convId, sender, userLastText);
-            } catch (err) {
-              console.warn('Gemini fallback triggered:', err.message);
+            } catch (e) {
+              replyText = '';
             }
           }
 
