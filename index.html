@@ -1,745 +1,141 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MyPlace • WeChat</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { margin: 0; overflow: hidden; background: #EDEDED; color: #191919; }
-    .bubble-me { background: #95EC69; color: #111111; }
-    .bubble-other { background: #FFFFFF; color: #191919; }
-    .fade-in { animation: fadeIn 0.2s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes pulseDot { 0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
-    .typing-dot { width: 6px; height: 6px; border-radius: 999px; background: #07C160; display: inline-block; animation: pulseDot 1.2s infinite ease-in-out; }
-    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
-    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
-
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.16); border-radius: 999px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-
-    body.dark-mode { background: #111214; color: #E5E7EB; }
-    body.dark-mode .bg-white { background-color: #1C1E22 !important; color: #E5E7EB; }
-    body.dark-mode .bg-\[\#F7F7F7\], body.dark-mode .bg-\[\#F5F5F5\], body.dark-mode .bg-\[\#EDEDED\], body.dark-mode .bg-\[\#F2F2F2\] { background-color: #15171A !important; color: #E5E7EB; }
-    body.dark-mode .border-\[\#E5E5E5\], body.dark-mode .border-\[\#EFEFEF\] { border-color: #2C2F36 !important; }
-    body.dark-mode .text-\[\#191919\], body.dark-mode .text-\[\#333\] { color: #F3F4F6 !important; }
-    body.dark-mode .text-\[\#666\], body.dark-mode .text-\[\#555\], body.dark-mode .text-\[\#777\] { color: #9CA3AF !important; }
-    body.dark-mode .bubble-other { background: #262930 !important; color: #F3F4F6 !important; }
-    body.dark-mode .bubble-me { background: #059669 !important; color: #FFFFFF !important; }
-    body.dark-mode input, body.dark-mode textarea, body.dark-mode select { background: #262930 !important; color: #F3F4F6 !important; border-color: #374151 !important; }
-  </style>
-</head>
-<body class="h-[100dvh] w-screen flex flex-col">
-  <div id="app" class="flex-1 flex h-[100dvh] min-h-0 overflow-hidden bg-[#EDEDED]">
-    <aside class="hidden md:flex w-16 bg-[#2E2E2E] text-[#A0A0A0] flex-col items-center py-4 gap-5 shrink-0 select-none">
-      <button type="button" onclick="openProfileModal('u_me')" title="Trang cá nhân Ôn Tĩnh Âm" class="focus:outline-none">
-        <div id="rail-avatar"></div>
-      </button>
-      <nav class="flex flex-col gap-3 flex-1 items-center w-full mt-2">
-        <button onclick="switchTab('chat')" data-tab="chat" class="nav-btn relative w-11 h-11 rounded-xl flex items-center justify-center hover:bg-white/10 transition" title="Chat">
-          <i class="fa-solid fa-comment text-lg"></i>
-          <span id="nav-unread-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FA5151] text-white text-[10px] font-bold flex items-center justify-center">0</span>
-        </button>
-        <button onclick="switchTab('moments')" data-tab="moments" class="nav-btn w-11 h-11 rounded-xl flex items-center justify-center hover:bg-white/10 transition" title="Moments">
-          <i class="fa-solid fa-compass text-lg"></i>
-        </button>
-        <button onclick="switchTab('contacts')" data-tab="contacts" class="nav-btn w-11 h-11 rounded-xl flex items-center justify-center hover:bg-white/10 transition" title="Danh bạ">
-          <i class="fa-solid fa-address-book text-lg"></i>
-        </button>
-        <button onclick="switchTab('groups')" data-tab="groups" class="nav-btn w-11 h-11 rounded-xl flex items-center justify-center hover:bg-white/10 transition" title="Nhóm">
-          <i class="fa-solid fa-users text-lg"></i>
-        </button>
-      </nav>
-      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-11 h-11 rounded-xl flex items-center justify-center hover:bg-white/10 transition" title="Cài đặt">
-        <i class="fa-solid fa-gear text-lg"></i>
-      </button>
-    </aside>
-
-    <section id="sidebar-panel" class="w-full md:w-80 lg:w-[340px] bg-white border-r border-[#E5E5E5] flex flex-col min-h-0 shrink-0"></section>
-    <main id="main-panel" class="hidden md:flex flex-1 flex-col min-h-0 min-w-0 bg-[#F5F5F5]"></main>
-  </div>
-
-  <nav id="mobile-bottom-nav" class="md:hidden h-14 bg-white border-t border-[#E5E5E5] flex items-center justify-around shrink-0 z-30 select-none">
-    <button onclick="switchTab('chat')" data-tab="chat" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] flex-1 h-full"><i class="fa-solid fa-comment text-base"></i><span>Chat</span></button>
-    <button onclick="switchTab('moments')" data-tab="moments" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] flex-1 h-full"><i class="fa-solid fa-compass text-base"></i><span>Moments</span></button>
-    <button onclick="switchTab('contacts')" data-tab="contacts" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] flex-1 h-full"><i class="fa-solid fa-address-book text-base"></i><span>Danh bạ</span></button>
-    <button onclick="switchTab('groups')" data-tab="groups" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] flex-1 h-full"><i class="fa-solid fa-users text-base"></i><span>Nhóm</span></button>
-    <button onclick="switchTab('settings')" data-tab="settings" class="mob-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] flex-1 h-full"><i class="fa-solid fa-gear text-base"></i><span>Cài đặt</span></button>
-  </nav>
-
-  <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
-    <div id="modal-card" class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[90dvh] overflow-y-auto fade-in"></div>
-  </div>
-  <div id="toast-root" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-[90vw]"></div>
-
-  <script>
-    const PRIMARY_USER_ID = 'u_me';
-    const STORAGE_KEY = 'myplace_wechat_v2';
-    const MOMENT_TAGS = ['Công việc', 'Đời sống', 'Tâm trạng', 'Cà phê', 'Gia đình'];
-    const WORK_GLOSSARY = {
-      'đối soát lõi': 'Core Reconciliation: Đối chiếu dữ liệu giao dịch giữa hệ thống lõi và các kênh thanh toán.',
-      'SLA': 'Service Level Agreement: Cam kết thời gian xử lý sự cố hoặc yêu cầu.',
-      'KPI': 'Key Performance Indicator: Chỉ số đo lường hiệu suất công việc.',
-      'độ trễ khớp lệnh': 'Order Matching Latency: Thời gian hệ thống khớp lệnh giao dịch.',
-      'log': 'Nhật ký hệ thống ghi lại hoạt động và lỗi phát sinh.',
-      'luồng bồi thường': 'Claims Workflow: Quy trình thẩm định và chi trả bảo hiểm.',
-      'Fintech': 'Công nghệ tài chính.',
-      'HRBP': 'Đối tác nhân sự đồng hành cùng phòng ban.',
-      'mockup': 'Bản thiết kế mô phỏng giao diện.',
-      'recap': 'Bản tóm tắt ngắn gọn các ý chính.'
-    };
-    const COVER_PRESETS = [
-      { id: 'c1', name: 'Sáng sớm tối giản', css: 'linear-gradient(135deg, #D8F3DC 0%, #E0F2FE 100%)' },
-      { id: 'c2', name: 'Trời xanh WeChat', css: 'linear-gradient(135deg, #07C160 0%, #34D399 50%, #A7F3D0 100%)' },
-      { id: 'c3', name: 'Hoàng hôn nhẹ', css: 'linear-gradient(135deg, #FFE4E6 0%, #FEF3C7 100%)' },
-      { id: 'c4', name: 'Đô thị Thâm Quyến', css: 'linear-gradient(135deg, #CBD5E1 0%, #E2E8F0 50%, #F1F5F9 100%)' },
-      { id: 'c5', name: 'Trà chiều', css: 'linear-gradient(135deg, #FEF9C3 0%, #DCFCE7 100%)' }
-    ];
-    const STORY_BG_PRESETS = [
-      'linear-gradient(135deg, #07C160 0%, #059669 100%)',
-      'linear-gradient(135deg, #2563EB 0%, #7C3AED 100%)',
-      'linear-gradient(135deg, #EC4899 0%, #F59E0B 100%)',
-      'linear-gradient(135deg, #0F172A 0%, #334155 100%)'
-    ];
-
-    const now = Date.now();
-    const mins = (m) => now - m * 60 * 1000;
-    const hrs = (h) => now - h * 3600 * 1000;
-
-    function defaultState() {
-      return {
-        tab: 'chat',
-        activeConvId: 'u_ct',
-        momentsFilter: 'all',
-        darkMode: false,
-        cover: { type: 'gradient', value: COVER_PRESETS[1].css },
-        apiKey: '',
-        model: 'gemini-2.5-flash',
-        aiProvider: 'gemini',
-        groqApiKey: '',
-        groqModel: 'llama-3.3-70b-versatile',
-        openrouterApiKey: '',
-        openrouterModel: 'deepseek/deepseek-chat-v3-0324:free',
-        chatFilter: 'all',
-        replyDelaySec: 3,
-        autoMomentComment: true,
-        proactivePing: true,
-        workShiftMode: 'auto',
-        diningWith: null,
-        searchQuery: '',
-        mobileShowMain: false,
-        pendingMomentImage: '',
-        pendingMomentImages: [],
-        pendingMomentMusic: null,
-        pendingMomentFile: null,
-        stories: [
-          { id: 'st_1', authorId: 'u_ct', text: 'Rà log xong sớm, ai vướng thì báo.', bg: STORY_BG_PRESETS[3], image: '', ts: hrs(2) },
-          { id: 'st_2', authorId: 'u_tgh', text: 'Trà sữa trân châu đen 🧋', bg: STORY_BG_PRESETS[2], image: '', ts: hrs(3) }
-        ],
-        unread: { u_tgh: 1, u_byh: 1, g_ops: 2 },
-        replyTo: null,
-        characters: {
-          u_me: { id: 'u_me', name: 'Ôn Tĩnh Âm', nickname: '', role: 'Trưởng nhóm KH tài chính', bio: 'Cà phê sáng, số liệu chuẩn, tối về sớm ☕', relationship: 'Người dùng chính', vibe: 'Chủ động', pronouns: 'Tùy ngữ cảnh', style: 'Ngắn gọn, tự nhiên.', avatarColor: '#07C160', initials: 'Âm', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_ct: { id: 'u_ct', name: 'Cố Trạch', nickname: '', role: 'Giám đốc điều hành bộ phận lớn', bio: 'Log xanh trước 18h.', relationship: 'Đang mập mờ', vibe: 'Quyết đoán / Quan tâm ngầm', pronouns: 'tôi – cậu', style: 'Ngắn gọn, tiết chế, hay để ý giờ ăn ngủ của Âm.', avatarColor: '#3B82F6', initials: 'CT', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_byh: { id: 'u_byh', name: 'Bành Dịch Hàn', nickname: '', role: 'Phó phòng vận hành', bio: 'SLA là số 1.', relationship: 'Căng thẳng / né tránh', vibe: 'Quấy rối ngoài giờ', pronouns: 'anh – em', style: 'Dồn dập, hay giục file và rủ đi ăn bàn chuyện đề bạt.', avatarColor: '#EF4444', initials: 'BH', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_tgh: { id: 'u_tgh', name: 'Trình Gia Hân', nickname: '', role: 'Đồng nghiệp triển khai', bio: 'Sống bằng trà sữa 🧋', relationship: 'Đồng nghiệp', vibe: 'Vô tư / Thân thiết', pronouns: 'tui – bà', style: 'Nhịp nhanh, nhiều emoji.', avatarColor: '#F59E0B', initials: 'GH', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_bad: { id: 'u_bad', name: 'Lâm Gia Minh', nickname: '', role: 'Trưởng phòng PM dự án', bio: 'Tiến độ rõ ràng.', relationship: 'Đồng nghiệp', vibe: 'Có uy / Hỗ trợ', pronouns: 'anh – em', style: 'Lịch sự, khéo léo.', avatarColor: '#8B5CF6', initials: 'GM', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_tdn: { id: 'u_tdn', name: 'Thẩm Duệ Nghi', nickname: '', role: 'Trưởng nhóm Marketing / Truyền thông', bio: 'Chạy sự kiện liên phòng ban ✨', relationship: 'Đồng nghiệp', vibe: 'Tự tin / Cạnh tranh ngầm', pronouns: 'chị – em', style: 'Tự tin, khéo léo.', avatarColor: '#F43F5E', initials: 'DN', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_hmk: { id: 'u_hmk', name: 'Hứa Mộng Kỳ', nickname: '', role: 'Chuyên viên Nhân sự (HRBP)', bio: 'Nhẹ nhàng, biết điều.', relationship: 'Đồng nghiệp', vibe: 'Nhẹ nhàng / Biết điều', pronouns: 'tớ – cậu', style: 'Mềm mỏng, chu đáo.', avatarColor: '#14B8A6', initials: 'MK', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_clv: { id: 'u_clv', name: 'Chu Lạc Vy', nickname: '', role: 'Chuyên viên Thiết kế UI/UX', bio: 'Pixel perfect & tone xanh sếp thích 🎨', relationship: 'Đồng nghiệp', vibe: 'Chủ động / Điệu đà', pronouns: 'mình – cậu', style: 'Tươi tắn, hơi điệu đà.', avatarColor: '#D946EF', initials: 'LV', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_otk: { id: 'u_otk', name: 'Ôn Tử Khiêm', nickname: '', role: 'Anh trai', bio: 'Hải sản cuối tuần.', relationship: 'Gia đình', vibe: 'Gia đình', pronouns: 'anh – em', style: 'Ấm áp kiểu anh trai.', avatarColor: '#0EA5E9', initials: 'TK', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_tmd: { id: 'u_tmd', name: 'Tưởng Mộc Dao', nickname: '', role: 'Mẹ', bio: 'Cơm nhà luôn nóng.', relationship: 'Gia đình', vibe: 'Gia đình', pronouns: 'mẹ – con', style: 'Dịu dàng, quan tâm.', avatarColor: '#EC4899', initials: 'MD', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_ocs: { id: 'u_ocs', name: 'Ôn Cảnh Sâm', nickname: '', role: 'Ba', bio: 'Bình an là trên hết.', relationship: 'Gia đình', vibe: 'Gia đình', pronouns: 'ba – con', style: 'Điềm đạm, ấm áp.', avatarColor: '#64748B', initials: 'CS', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_lkh: { id: 'u_lkh', name: 'Lục Khải Hiên', nickname: '', role: 'Bạn đại học', bio: 'Sắp cưới tháng sau 💍', relationship: 'Bạn đại học', vibe: 'Hào sảng', pronouns: 'tôi – bà', style: 'Nhanh nhẹn, đùa vui.', avatarColor: '#2563EB', initials: 'KH', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_tna: { id: 'u_tna', name: 'Tô Nhược An', nickname: '', role: 'Bạn thân cấp 3', bio: 'Mê ảnh phim 35mm 📷', relationship: 'Bạn cấp 3', vibe: 'Nhẹ nhàng', pronouns: 'tớ – cậu', style: 'Dịu dàng, hoài niệm.', avatarColor: '#10B981', initials: 'NA', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_gdn: { id: 'u_gdn', name: 'Giang Duệ Ninh', nickname: '', role: 'Bạn đại học', bio: 'Matcha & Fintech 🍵', relationship: 'Bạn đại học', vibe: 'Thực tế', pronouns: 'tôi – cậu', style: 'Ngắn gọn, sòng phẳng.', avatarColor: '#7C3AED', initials: 'DN', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_htb: { id: 'u_htb', name: 'Hạ Thiên Bân', nickname: '', role: 'Lớp trưởng cấp 3', bio: 'Chốt kèo họp lớp 🥲', relationship: 'Bạn cấp 3', vibe: 'Nhiệt tình', pronouns: 'tao – mày', style: 'Thân thiết, cà khịa vui.', avatarColor: '#EA580C', initials: 'TB', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_ovn: { id: 'u_ovn', name: 'Ôn Vũ Nhiên', nickname: '', role: 'Em họ', bio: 'Chạy deadline khóa luận 😵‍💫', relationship: 'Họ hàng', vibe: 'Hay than', pronouns: 'em – chị', style: 'Lễ phép, xin review CV.', avatarColor: '#DB2777', initials: 'VN', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_omt: { id: 'u_omt', name: 'Ôn Minh Triết', nickname: '', role: 'Anh họ', bio: 'Chạy bộ 5km mỗi sáng 🏃‍♂️', relationship: 'Họ hàng', vibe: 'Chín chắn', pronouns: 'anh – em', style: 'Điềm tĩnh, quan tâm.', avatarColor: '#0D9488', initials: 'MT', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } },
-          u_tgd: { id: 'u_tgd', name: 'Tống Gia Dật', nickname: '', role: 'Đàn em khóa dưới', bio: 'Chờ ngày được đi làm cùng tầng ☕', relationship: 'Thích thầm', vibe: 'Chân thành / Ngại ngùng', pronouns: 'em – chị', style: 'Lễ phép, tươi sáng.', avatarColor: '#0284C7', initials: 'GD', avatarImg: '', avatarPos: { x: 50, y: 18, scale: 1 } }
-        },
-        groups: {
-          g_ops: { id: 'g_ops', name: 'Phòng Vận hành KH', initials: 'VH', color: '#F97316', topic: 'Ca trực & SLA', rule: 'Chốt ca trực và đối soát lỗi.', members: ['u_me', 'u_byh', 'u_bad', 'u_tgh'] },
-          g_fin: { id: 'g_fin', name: 'Nhóm KH tài chính', initials: 'TC', color: '#07C160', topic: 'Phân ca & chấm công', rule: 'Báo cáo ngắn gọn cho sếp Cố Trạch.', members: ['u_me', 'u_ct', 'u_bad', 'u_hmk'] },
-          g_bank: { id: 'g_bank', name: 'Dự án Ngân hàng', initials: 'NH', color: '#3B82F6', topic: 'Đối soát lõi', rule: 'Log khớp lệnh.', members: ['u_me', 'u_ct', 'u_bad'] },
-          g_ins: { id: 'g_ins', name: 'Dự án Bảo hiểm', initials: 'BH', color: '#EC4899', topic: 'Slide luồng bồi thường', rule: 'Cập nhật giao diện báo cáo.', members: ['u_me', 'u_tgh', 'u_clv', 'u_bad'] },
-          g_sec: { id: 'g_sec', name: 'Dự án Chứng khoán', initials: 'CK', color: '#6366F1', topic: 'Độ trễ khớp lệnh', rule: 'Gom log thô.', members: ['u_me', 'u_ct', 'u_byh', 'u_bad'] },
-          g_fam: { id: 'g_fam', name: 'Gia đình Ôn thị', initials: 'GĐ', color: '#F43F5E', topic: 'Chuyện nhà', rule: 'Ấm áp, nhắc ăn uống.', members: ['u_me', 'u_otk', 'u_tmd', 'u_ocs'] }
-        },
-        messages: {
-          u_ct: [{ id: 'm_ct_1', senderId: 'u_ct', type: 'text', text: 'Sáng nay bảng đối soát lõi gửi tôi trước 10h là được.', ts: mins(45), reactions: {} }],
-          u_byh: [{ id: 'm_bh_1', senderId: 'u_byh', type: 'text', text: 'Em ơi bản SLA chiều nay xong chưa?', ts: mins(30), reactions: {} }],
-          u_tgh: [{ id: 'm_gh_1', senderId: 'u_tgh', type: 'text', text: 'Bà ơi trưa nay ăn gì nè? 🧋', ts: mins(22), reactions: {} }],
-          u_bad: [{ id: 'm_gm_1', senderId: 'u_bad', type: 'text', text: 'Phần dự án sáng nay anh review xong rồi.', ts: hrs(2), reactions: {} }],
-          u_tgd: [{ id: 'm_tgd_1', senderId: 'u_tgd', type: 'text', text: 'Chị Âm ơi, nay chị có bận không ạ?', ts: mins(18), reactions: {} }],
-          u_otk: [{ id: 'm_tk_1', senderId: 'u_otk', type: 'text', text: 'Cuối tuần rảnh thì về nhà đi em.', ts: hrs(8), reactions: {} }],
-          g_ops: [{ id: 'm_go_1', senderId: 'u_byh', type: 'text', text: 'Ca tối nay ai trực SLA?', ts: mins(64), reactions: {} }],
-          g_fin: [{ id: 'm_gf_1', senderId: 'u_ct', type: 'text', text: 'Phân ca tuần này tôi có chỉnh lại slot đối soát.', ts: hrs(4), reactions: {} }],
-          g_bank: [{ id: 'm_gb_1', senderId: 'u_ct', type: 'text', text: 'Tôi vừa tách riêng script kiểm tra lệch số.', ts: hrs(1), reactions: {} }],
-          g_ins: [{ id: 'm_gi_1', senderId: 'u_tgh', type: 'text', text: 'Slide luồng bồi thường ai giữ bản mới nhất?', ts: hrs(3), reactions: {} }],
-          g_sec: [{ id: 'm_gs_1', senderId: 'u_byh', type: 'text', text: 'Độ trễ khớp lệnh lúc 14h30 hơi nhích lên.', ts: hrs(2), reactions: {} }],
-          g_fam: [{ id: 'm_gm_1', senderId: 'u_tmd', type: 'text', text: 'Cuối tuần này có về ăn cơm không con?', ts: hrs(6), reactions: {} }]
-        },
-        moments: [
-          {
-            id: 'p_1', authorId: 'u_me', tag: 'Công việc',
-            text: 'Chốt xong bảng đối soát lõi trước giờ chiều. Tự thưởng một ly cà phê đá rồi quay lại chiến tiếp ☕',
-            image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80',
-            music: { title: 'Nắng Ấm Trong Tim', artist: 'Đen Vâu', url: '' },
-            ts: hrs(2), likes: ['u_ct', 'u_otk', 'u_tgh', 'u_tdn', 'u_hmk'],
-            comments: [
-              { id: 'c_1', authorId: 'u_ct', text: 'Uống cà phê muộn tối khó ngủ đấy. Về sớm đi.' },
-              { id: 'c_2', authorId: 'u_tgh', text: 'Bà giỏi quá trời, xíu cho tui xin recap nha!' }
-            ]
-          },
-          {
-            id: 'p_2', authorId: 'u_clv', tag: 'Công việc',
-            text: 'Vừa đổi lại tone xanh mới cho banner sự kiện liên phòng ban, hy vọng sếp Cố Trạch ưng ✨',
-            image: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80',
-            ts: hrs(5), likes: ['u_tdn', 'u_hmk', 'u_tgh'],
-            comments: [{ id: 'c_p2_1', authorId: 'u_tdn', text: 'Nhìn hiện đại hơn bản hôm qua nhiều đó Vy.' }]
-          },
-          {
-            id: 'p_3', authorId: 'u_lkh', tag: 'Đời sống',
-            text: 'Chụp ảnh cưới từ sáng đến chiều rã rời hai cái chân. Hẹn cả nhóm đại học tháng sau nha! 💍',
-            image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80',
-            ts: hrs(7), likes: ['u_me', 'u_gdn', 'u_tna'],
-            comments: [{ id: 'c_4', authorId: 'u_gdn', text: 'Chúc mừng ông bạn nhé!' }]
-          },
-          {
-            id: 'p_4', authorId: 'u_tna', tag: 'Cà phê',
-            text: 'Cuộn phim 35mm vừa tráng xong, nắng thu đẹp xỉu 📷',
-            image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
-            ts: hrs(11), likes: ['u_me', 'u_htb'],
-            comments: [{ id: 'c_5', authorId: 'u_htb', text: 'Họp lớp nhớ vác máy phim theo nha bà.' }]
-          },
-          {
-            id: 'p_5', authorId: 'u_omt', tag: 'Gia đình',
-            text: 'Sáng sớm 5km quanh công viên rồi làm ly đen đá 🏃‍♂️☕',
-            image: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=900&q=80',
-            ts: hrs(16), likes: ['u_me', 'u_otk', 'u_tmd'],
-            comments: [{ id: 'c_5c', authorId: 'u_otk', text: 'Có kèo hải sản em góp một phần nha anh Triết.' }]
-          }
-        ]
-      };
-    }
-
-    let state = loadState();
-    let typingMap = {};
-    let replyLocks = {};
-    let providerCooldown = {};
-    let drafts = {};
-    let storyDraftBg = STORY_BG_PRESETS[0];
-    let storyDraftImg = '';
-    let storyTimer = null;
-
-    function loadState() {
-      const def = defaultState();
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          return Object.assign({}, def, p, {
-            characters: Object.assign({}, def.characters, p.characters || {}),
-            groups: Object.assign({}, def.groups, p.groups || {}),
-            messages: Object.assign({}, def.messages, p.messages || {}),
-            moments: Array.isArray(p.moments) && p.moments.length ? p.moments : def.moments,
-            stories: Array.isArray(p.stories) ? p.stories : []
-          });
-        }
-      } catch (e) {}
-      return def;
-    }
-    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
-    function applyTheme() { document.body.classList.toggle('dark-mode', !!state.darkMode); }
-    function isGroup(id) { return !!state.groups[id]; }
-    function getDisplayName(id) { const c = state.characters[id]; return c ? (c.nickname?.trim() || c.name) : id; }
-    function escapeHtml(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    function formatTime(ts) {
-      if (!ts) return '';
-      const diff = Date.now() - ts;
-      if (diff < 60000) return 'Vừa xong';
-      if (diff < 3600000) return Math.floor(diff/60000) + ' phút trước';
-      const d = new Date(ts);
-      return `${d.getDate()}/${d.getMonth()+1} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-    }
-    function showToast(msg, type = 'info') {
-      const root = document.getElementById('toast-root');
-      const el = document.createElement('div');
-      const bg = type === 'error' ? 'bg-[#FA5151]' : type === 'success' ? 'bg-[#07C160]' : 'bg-[#2E2E2E]';
-      el.className = `${bg} text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg fade-in`;
-      el.textContent = msg;
-      root.appendChild(el);
-      setTimeout(() => el.remove(), 3200);
-    }
-    function renderAvatarHtml(id, sizeCls = 'w-10 h-10', textCls = 'text-sm') {
-      if (state.groups[id]) {
-        const g = state.groups[id];
-        return `<div class="relative ${sizeCls} rounded-xl flex items-center justify-center text-white font-bold ${textCls} shrink-0" style="background:${g.color}">${escapeHtml(g.initials)}</div>`;
-      }
-      const c = state.characters[id] || { initials: '?', avatarColor: '#999' };
-      if (c.avatarImg) {
-        const pos = c.avatarPos || { x: 50, y: 18, scale: 1 };
-        return `<div class="${sizeCls} rounded-xl overflow-hidden shrink-0 bg-[#F2F2F2]"><img src="${c.avatarImg}" class="w-full h-full object-cover" style="object-position:${pos.x}% ${pos.y}%; transform:scale(${pos.scale || 1}); transform-origin:${pos.x}% ${pos.y}%;" /></div>`;
-      }
-      return `<div class="${sizeCls} rounded-xl flex items-center justify-center text-white font-bold ${textCls} shrink-0" style="background:${c.avatarColor}">${escapeHtml(c.initials)}</div>`;
-    }
-    function openModal(html) { document.getElementById('modal-card').innerHTML = html; document.getElementById('modal-root').classList.remove('hidden'); }
-    function closeModal() { clearTimeout(storyTimer); document.getElementById('modal-root').classList.add('hidden'); }
-    function switchTab(tab) { state.tab = tab; state.mobileShowMain = tab !== 'chat'; saveState(); renderAll(); }
-    function openConversation(convId) { state.tab = 'chat'; state.activeConvId = convId; state.unread[convId] = 0; state.replyTo = null; state.mobileShowMain = true; saveState(); renderAll(); }
-    function backToChatList() { state.mobileShowMain = false; renderResponsivePanels(); }
-    function renderResponsivePanels() {
-      const sb = document.getElementById('sidebar-panel');
-      const main = document.getElementById('main-panel');
-      if (window.innerWidth < 768) {
-        sb.classList.toggle('hidden', state.mobileShowMain);
-        main.classList.toggle('hidden', !state.mobileShowMain);
-        main.classList.toggle('flex', state.mobileShowMain);
-      } else {
-        sb.classList.remove('hidden'); main.classList.remove('hidden'); main.classList.add('flex');
-      }
-    }
-    function renderNavState() {
-      document.getElementById('rail-avatar').innerHTML = renderAvatarHtml('u_me', 'w-10 h-10', 'text-xs');
-      document.querySelectorAll('.nav-btn').forEach(b => { const a = b.dataset.tab === state.tab; b.classList.toggle('text-[#07C160]', a); b.classList.toggle('bg-white/10', a); });
-      document.querySelectorAll('.mob-nav-btn').forEach(b => { const a = b.dataset.tab === state.tab; b.classList.toggle('text-[#07C160]', a); b.classList.toggle('text-[#777]', !a); });
-      const total = Object.values(state.unread || {}).reduce((a, b) => a + (b || 0), 0);
-      const badge = document.getElementById('nav-unread-badge');
-      if (badge) { badge.textContent = total; badge.classList.toggle('hidden', total === 0); }
-    }
-    function renderSidebar() {
-      const sb = document.getElementById('sidebar-panel');
-      const q = (state.searchQuery || '').toLowerCase();
-      const ids = [...Object.keys(state.characters).filter(id => id !== 'u_me'), ...Object.keys(state.groups)]
-        .sort((a, b) => (state.messages[b]?.slice(-1)[0]?.ts || 0) - (state.messages[a]?.slice(-1)[0]?.ts || 0))
-        .filter(id => (isGroup(id) ? state.groups[id].name : getDisplayName(id)).toLowerCase().includes(q));
-      sb.innerHTML = `
-        <div class="p-3 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center gap-2 shrink-0">
-          <input type="text" placeholder="Tìm kiếm..." value="${escapeHtml(state.searchQuery || '')}" oninput="state.searchQuery=this.value; renderSidebar();" class="flex-1 bg-white border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#07C160]" />
-        </div>
-        <div class="flex-1 overflow-y-auto divide-y divide-[#F2F2F2]">
-          ${ids.map(id => {
-            const active = state.tab === 'chat' && state.activeConvId === id;
-            const last = state.messages[id]?.slice(-1)[0];
-            const unread = state.unread[id] || 0;
-            const preview = typingMap[id] ? '<span class="text-[#07C160] font-medium">Đang gõ...</span>' : escapeHtml(last?.text || 'Chưa có tin nhắn');
-            return `
-              <button onclick="openConversation('${id}')" class="w-full px-3.5 py-3 flex items-center gap-3 text-left ${active ? 'bg-[#E8F7EE]' : 'hover:bg-[#F7F7F7]'}">
-                <div class="relative shrink-0">${renderAvatarHtml(id, 'w-11 h-11', 'text-sm')}${unread > 0 ? `<span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FA5151] text-white text-[10px] font-bold flex items-center justify-center">${unread}</span>` : ''}</div>
-                <div class="flex-1 min-w-0">
-                  <div class="flex justify-between gap-2"><span class="text-sm font-semibold truncate">${escapeHtml(isGroup(id) ? state.groups[id].name : getDisplayName(id))}</span><span class="text-[10px] text-[#999]">${last ? formatTime(last.ts) : ''}</span></div>
-                  <div class="text-xs text-[#777] truncate mt-0.5">${preview}</div>
-                </div>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-    function renderMain() {
-      const main = document.getElementById('main-panel');
-      if (state.tab === 'chat') renderChatPanel(main);
-      else if (state.tab === 'moments') renderMomentsPanel(main);
-      else if (state.tab === 'contacts') renderContactsPanel(main);
-      else if (state.tab === 'groups') renderGroupsPanel(main);
-      else renderSettingsPanel(main);
-    }
-    function renderChatPanel(container) {
-      const convId = state.activeConvId;
-      const prev = document.getElementById('chat-input');
-      if (prev) drafts[convId] = prev.value;
-      const msgs = state.messages[convId] || [];
-      container.innerHTML = `
-        <header class="h-14 bg-white border-b border-[#E5E5E5] px-4 flex items-center justify-between shrink-0">
-          <div class="flex items-center gap-2.5">
-            <button onclick="backToChatList()" class="md:hidden w-8 h-8 rounded-lg hover:bg-[#F2F2F2]"><i class="fa-solid fa-chevron-left"></i></button>
-            <button onclick="openProfileModal('${convId}')">${renderAvatarHtml(convId, 'w-9 h-9', 'text-xs')}</button>
-            <div>
-              <div class="text-sm font-bold">${escapeHtml(isGroup(convId) ? state.groups[convId].name : getDisplayName(convId))}</div>
-              <div class="text-[11px] ${typingMap[convId] ? 'text-[#07C160]' : 'text-[#777]'}">${typingMap[convId] ? `${typingMap[convId]} đang gõ...` : (state.characters[convId]?.role || 'Nhóm')}</div>
-            </div>
-          </div>
-        </header>
-        <div id="chat-scroll" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 min-h-0">
-          ${msgs.map(m => {
-            const isMe = m.senderId === PRIMARY_USER_ID;
-            return `
-              <div class="flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''} fade-in">
-                <button onclick="openProfileModal('${m.senderId}')" class="shrink-0">${renderAvatarHtml(m.senderId, 'w-9 h-9', 'text-xs')}</button>
-                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[75%]">
-                  <div class="${isMe ? 'bubble-me' : 'bubble-other'} rounded-2xl px-3.5 py-2 text-sm shadow-sm whitespace-pre-wrap">${escapeHtml(m.text)}</div>
-                  <span class="text-[10px] text-[#999] mt-0.5">${formatTime(m.ts)}</span>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-        <footer class="bg-white border-t border-[#E5E5E5] px-4 py-2.5 flex items-end gap-2 shrink-0">
-          <textarea id="chat-input" rows="2" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatText();}" placeholder="Nhập tin nhắn..." class="flex-1 resize-none border border-[#E5E5E5] rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#07C160]"></textarea>
-          <button onclick="sendChatText()" class="h-10 px-4 rounded-xl bg-[#07C160] text-white text-sm font-semibold">Gửi</button>
-        </footer>
-      `;
-      const inp = document.getElementById('chat-input');
-      if (inp && drafts[convId]) inp.value = drafts[convId];
-      const sc = document.getElementById('chat-scroll');
-      if (sc) sc.scrollTop = sc.scrollHeight;
-    }
-    function sendChatText() {
-      const inp = document.getElementById('chat-input');
-      const text = (inp?.value || '').trim();
-      if (!text) return;
-      const convId = state.activeConvId;
-      drafts[convId] = '';
-      if (!state.messages[convId]) state.messages[convId] = [];
-      state.messages[convId].push({ id: 'm_' + Date.now(), senderId: PRIMARY_USER_ID, type: 'text', text, ts: Date.now(), reactions: {} });
-      inp.value = '';
+<!-- ... existing code ... -->
+      storyTempImg = '';
       saveState();
-      renderSidebar();
+      closeModal();
       renderMain();
-      triggerAutoReply(convId, text);
+      showToast('Đã đăng Story mới!', 'success');
     }
-    function generateOfflineReply(senderId, convId) {
-      const bank = {
-        u_ct: ['Được, tôi nắm rồi.', 'Xong việc thì báo tôi.', 'Đừng làm khuya quá.'],
-        u_byh: ['Gửi anh sớm đi.', 'Sao rep chậm thế? Tối nay đi ăn bàn chút nhé.'],
-        u_tgh: ['Okela nha bà 🧋', 'Trưa ăn gì hú tui liền!'],
-        u_bad: ['Ok em, phần này anh tổng hợp lại.', 'Tiến độ ổn rồi.'],
-        u_tgd: ['Dạ em cảm ơn chị Âm nha 😊', 'Chị nhớ nghỉ ngơi sớm ạ.'],
-        u_otk: ['Ừa, cuối tuần nhớ về nhà.', 'Anh đặt sẵn đồ ăn rồi.']
+
+    function generateMomentEngagement(postId, force = false) {
+      const post = (state.moments || []).find(p => p.id === postId);
+      if (!post) return;
+      const pool = Object.keys(state.characters || {}).filter(id => id !== post.authorId);
+      if (!pool.length) return;
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      const commenters = shuffled.slice(0, force ? 3 : 2);
+      const commentBank = {
+        u_tgh: ['U mê bài này ghê á bà ơi!', 'Đỉnh thật sự, nhớ rủ tui đi ké với nha.'],
+        u_ct: ['Nhớ giữ nhịp, xong việc thì báo tôi.', 'Làm tốt lắm, đừng thức khuya quá.'],
+        u_byh: ['Trông rảnh rang quá nhỉ, qua phòng anh bàn chút đi.', 'Hôm nào rảnh đi ăn riêng với anh nhé.'],
+        u_tgd: ['Chị Âm đăng gì cũng đẹp hết á ✨', 'Em đang học hỏi thêm từ chị nhiều lắm!'],
+        u_bad: ['Phần này anh đã nắm, chiều mình chốt gọn nhé.', 'Đúng tiến độ đấy, cố lên em.'],
+        u_tdn: ['Góc nhìn hay đó, lát chị em mình trao đổi thêm.', 'Chị thả tim cho vibe này nha.']
       };
-      const list = bank[senderId] || ['Ừm, mình nghe rồi nhé.', 'Để mình xem lại đã.'];
-      const recent = (state.messages[convId] || []).slice(-8).map(m => (m.text || '').trim().toLowerCase());
-      const fresh = list.filter(x => !recent.includes(x.toLowerCase()));
-      const pool = fresh.length ? fresh : list;
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-    async function triggerAutoReply(convId, userText) {
-      const senderId = isGroup(convId) ? state.groups[convId].members.find(id => id !== PRIMARY_USER_ID) : convId;
-      if (!senderId) return;
-      if (replyLocks[convId] && Date.now() - replyLocks[convId] < 10000) return;
-      replyLocks[convId] = Date.now();
-      try {
-        typingMap[convId] = getDisplayName(senderId);
-        renderSidebar();
-        if (state.tab === 'chat' && state.activeConvId === convId) renderMain();
-        await new Promise(r => setTimeout(r, 900));
-        const recent = (state.messages[convId] || []).slice(-10).map(m => (m.text || '').trim().toLowerCase());
-        let reply = generateOfflineReply(senderId, convId);
-        if (recent.includes(reply.toLowerCase())) {
-          reply = `${reply} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`;
+      if (!Array.isArray(post.comments)) post.comments = [];
+      let added = 0;
+      commenters.forEach(uid => {
+        if (!post.likedBy.includes(uid)) {
+          post.likedBy.push(uid);
         }
-        state.messages[convId].push({ id: 'm_' + Date.now(), senderId, type: 'text', text: reply, ts: Date.now(), reactions: {} });
-        if (state.tab !== 'chat' || state.activeConvId !== convId) state.unread[convId] = (state.unread[convId] || 0) + 1;
+        const options = commentBank[uid] || [
+          'Bài này hay quá nè!',
+          'Thấy hợp vibe ghê, chúc mọi người ngày mới vui.'
+        ];
+        const text = options[Math.floor(Math.random() * options.length)];
+        const already = post.comments.some(c => c.authorId === uid && c.text === text);
+        if (!already && (added < 2 || force)) {
+          post.comments.push({
+            id: 'c_' + Date.now() + '_' + uid + '_' + Math.random().toString(36).slice(2, 5),
+            authorId: uid,
+            text,
+            ts: Date.now() + added * 1000
+          });
+          added++;
+        }
+      });
+      saveState();
+      renderMain();
+      showToast('Đã có bạn bè thả tim & bình luận bài viết!', 'info');
+    }
+
+    function publishMoment() {
+      const ta = document.getElementById('new-moment-text');
+      const tagSel = document.getElementById('new-moment-tag');
+      const text = (ta?.value || '').trim();
+      if (!text && !state.pendingMomentImage && !state.pendingMomentMusic) return;
+      const newPost = {
+        id: 'p_' + Date.now(),
+        authorId: PRIMARY_USER_ID,
+        tag: tagSel?.value || '#Đời sống',
+        text,
+        image: state.pendingMomentImage || '',
+        music: state.pendingMomentMusic || null,
+        ts: Date.now(),
+        likedBy: [PRIMARY_USER_ID],
+        comments: []
+      };
+      state.moments.unshift(newPost);
+      state.pendingMomentImage = '';
+      state.pendingMomentMusic = null;
+      saveState();
+      renderMain();
+      showToast('Đã đăng bài lên Moments!', 'success');
+      // Tự động kích hoạt bạn bè vào tương tác sau 1.5s
+      setTimeout(() => generateMomentEngagement(newPost.id, false), 1500);
+    }
+<!-- ... existing code ... -->
+      let lastProactiveAt = 0;
+    function startProactiveLoop() {
+      setInterval(() => {
+        // Tự dọn lock nếu bị kẹt quá 8s để các nhân vật luôn sẵn sàng nhắn lại
+        Object.keys(replyLocks).forEach(k => {
+          if (Date.now() - replyLocks[k] > 8000) {
+            delete replyLocks[k];
+            delete typingMap[k];
+          }
+        });
+        if (!state.proactivePing) return;
+        const nowTs = Date.now();
+        // Kích hoạt tin nhắn chủ động mỗi ~18s để hộp thư luôn sinh động
+        if (nowTs - lastProactiveAt < 18000) return;
+        const hour = new Date(nowTs).getHours();
+        const shift = getShiftContext(hour);
+        const ids = Object.keys(PROACTIVE_SCRIPTS).filter(id => {
+          if (!state.characters[id]) return false;
+          if (state.workShiftMode === 'off_duty' && (id === 'u_bad' || id === 'u_tgh')) return false;
+          return true;
+        });
+        if (!ids.length) return;
+        const senderId = ids[Math.floor(Math.random() * ids.length)];
+        if (typingMap[senderId]) return;
+        const pool = [...PROACTIVE_SCRIPTS[senderId]];
+        if (shift.slot.includes('Nghỉ trưa') && senderId === 'u_tgh') {
+          pool.unshift('Đang nghỉ trưa 11h–14h nè bà, ăn cơm xong chưa? 🧋');
+        }
+        if (shift.slot.includes('Tăng ca') && senderId === 'u_ct') {
+          pool.unshift('Tăng ca tới 20h–21h thì nhớ ăn lót dạ, xong việc tôi đưa về.');
+        }
+        const msgs = state.messages[senderId] || [];
+        const recentTexts = msgs.slice(-16).map(m => m.text || '');
+        let candidates = pool.filter(t => {
+          const parts = t.split('|||');
+          return !parts.some(p => recentTexts.some(r => isSimilarText(p, r)));
+        });
+        if (!candidates.length) candidates = pool;
+        const text = candidates[Math.floor(Math.random() * candidates.length)];
+
+        if (!state.messages[senderId]) state.messages[senderId] = [];
+        const lastMsg = state.messages[senderId].slice(-1)[0];
+        if (lastMsg && lastMsg.senderId === senderId && isSimilarText(lastMsg.text, text)) return;
+        state.messages[senderId].push({
+          id: 'm_pro_' + nowTs,
+          senderId,
+          type: 'text',
+          text,
+          ts: nowTs,
+          reactions: {}
+        });
+        if (state.tab !== 'chat' || state.activeConvId !== senderId) {
+          state.unread[senderId] = (state.unread[senderId] || 0) + 1;
+        }
+        lastProactiveAt = nowTs;
         saveState();
-      } finally {
-        delete typingMap[convId];
-        delete replyLocks[convId];
         renderNavState();
         renderSidebar();
-        if (state.tab === 'chat' && state.activeConvId === convId) renderMain();
-      }
+        if (state.tab === 'chat' && state.activeConvId === senderId) renderMain();
+        showToast(`${getDisplayName(senderId)}: ${text.slice(0, 42)}...`, 'info');
+      }, 10000);
     }
-
-    function getActiveStories() {
-      const cutoff = Date.now() - 24 * 3600 * 1000;
-      const list = (state.stories || []).filter(s => (s.ts || 0) > cutoff);
-      return list.length ? list : [
-        { id: 'st_1', authorId: 'u_ct', text: 'Rà log xong sớm, ai vướng thì báo.', bg: STORY_BG_PRESETS[3], image: '', ts: hrs(2) },
-        { id: 'st_2', authorId: 'u_tgh', text: 'Trà sữa trân châu đen 🧋', bg: STORY_BG_PRESETS[2], image: '', ts: hrs(3) }
-      ];
-    }
-    function renderMomentsPanel(container) {
-      const coverBg = state.cover?.type === 'image' ? `url(${state.cover.value}) center/cover` : (state.cover?.value || COVER_PRESETS[1].css);
-      const stories = getActiveStories();
-      container.innerHTML = `
-        <header class="h-14 bg-white border-b border-[#E5E5E5] px-4 flex items-center justify-between shrink-0">
-          <div class="font-bold text-sm"><i class="fa-solid fa-compass text-[#07C160] mr-1.5"></i> Moments</div>
-          <div class="flex items-center gap-2">
-            <button onclick="openCoverModal()" class="text-xs px-3 py-1.5 rounded-xl border border-[#E5E5E5] hover:bg-[#F5F5F5]">Ảnh bìa</button>
-            <button onclick="openCreateStoryModal()" class="text-xs px-3 py-1.5 rounded-xl bg-[#07C160] text-white font-semibold">+ Đăng Story</button>
-          </div>
-        </header>
-        <div class="flex-1 overflow-y-auto">
-          <div class="max-w-2xl mx-auto bg-white min-h-full">
-            <div class="relative h-44 w-full cursor-pointer" style="background:${coverBg}" onclick="openCoverModal()">
-              <div class="absolute -bottom-6 right-5 flex items-end gap-3" onclick="event.stopPropagation()">
-                <div class="text-right pb-8 text-white drop-shadow">
-                  <div class="font-bold">Ôn Tĩnh Âm</div>
-                  <button onclick="openEditBioModal('u_me')" class="text-[11px] hover:underline">${escapeHtml(state.characters.u_me.bio || 'Thêm bio...')}</button>
-                </div>
-                <button onclick="openProfileModal('u_me')" class="p-1 bg-white rounded-2xl shadow">${renderAvatarHtml('u_me', 'w-16 h-16', 'text-xl')}</button>
-              </div>
-            </div>
-            <div class="px-5 pt-9 pb-3 flex items-center gap-2.5 overflow-x-auto">
-              <button onclick="openCreateStoryModal()" class="w-20 h-28 rounded-2xl border border-dashed border-[#07C160] bg-[#E8F7EE] text-[#07C160] flex flex-col items-center justify-center gap-1 shrink-0 text-[11px] font-semibold">
-                <i class="fa-solid fa-plus text-base"></i><span>Tạo Story</span>
-              </button>
-              ${stories.map((st, i) => `
-                <button onclick="openStoryViewer(${i})" class="relative w-20 h-28 rounded-2xl overflow-hidden shrink-0 text-left" style="background:${st.bg || STORY_BG_PRESETS[0]}">
-                  ${st.image ? `<img src="${st.image}" class="absolute inset-0 w-full h-full object-cover" />` : ''}
-                  <div class="absolute inset-0 bg-black/35"></div>
-                  <div class="relative z-10 p-2 h-full flex flex-col justify-between text-white">
-                    <div class="w-6 h-6 rounded-lg overflow-hidden ring-2 ring-[#07C160]">${renderAvatarHtml(st.authorId, 'w-6 h-6', 'text-[9px]')}</div>
-                    <div class="text-[10px] font-semibold line-clamp-2">${escapeHtml(st.text || getDisplayName(st.authorId))}</div>
-                  </div>
-                </button>
-              `).join('')}
-            </div>
-            <div class="px-5 py-3 border-t border-[#EFEFEF] space-y-2">
-              <textarea id="new-moment-text" rows="2" placeholder="Hôm nay bạn đang nghĩ gì? (Có thể dùng @Tên hoặc #Tên)" class="w-full border border-[#E5E5E5] rounded-xl p-3 text-sm"></textarea>
-              ${(state.pendingMomentImages || []).length ? `
-                <div class="flex flex-wrap gap-2">
-                  ${state.pendingMomentImages.map((img, idx) => `
-                    <div class="relative">
-                      <img src="${img}" class="w-20 h-20 rounded-xl object-cover border" />
-                      <button onclick="state.pendingMomentImages.splice(${idx},1); renderMain();" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-black/70 text-white text-[10px]"><i class="fa-solid fa-xmark"></i></button>
-                    </div>
-                  `).join('')}
-                </div>
-              ` : ''}
-              ${state.pendingMomentMusic ? `<div class="px-3 py-1.5 rounded-xl bg-[#F0FDF4] border border-[#07C160]/30 text-xs flex justify-between items-center"><span><i class="fa-solid fa-music text-[#07C160] mr-1"></i>${escapeHtml(state.pendingMomentMusic.title)}</span><button onclick="state.pendingMomentMusic=null; renderMain();"><i class="fa-solid fa-xmark"></i></button></div>` : ''}
-              ${state.pendingMomentFile ? `<div class="px-3 py-1.5 rounded-xl bg-[#EFF6FF] border border-[#3B82F6]/30 text-xs flex justify-between items-center"><span><i class="fa-solid fa-paperclip text-[#3B82F6] mr-1"></i>${escapeHtml(state.pendingMomentFile.name)}</span><button onclick="state.pendingMomentFile=null; renderMain();"><i class="fa-solid fa-xmark"></i></button></div>` : ''}
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                  <label class="px-2.5 py-1.5 rounded-xl border cursor-pointer hover:bg-[#F5F5F5]"><i class="fa-regular fa-image text-[#07C160] mr-1"></i>Ảnh (nhiều)<input type="file" accept="image/*" multiple class="hidden" onchange="handleMomentMultiImages(event)" /></label>
-                  <button onclick="openMomentMusicModal()" class="px-2.5 py-1.5 rounded-xl border hover:bg-[#F5F5F5]"><i class="fa-solid fa-music text-[#F59E0B] mr-1"></i>Nhạc</button>
-                  <label class="px-2.5 py-1.5 rounded-xl border cursor-pointer hover:bg-[#F5F5F5]"><i class="fa-solid fa-paperclip text-[#3B82F6] mr-1"></i>Tệp<input type="file" class="hidden" onchange="handleMomentFileUpload(event)" /></button>
-                </div>
-                <button onclick="publishMoment()" class="px-4 py-1.5 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Đăng bài</button>
-              </div>
-            </div>
-            <div class="px-5 divide-y divide-[#EFEFEF]">
-              ${state.moments.map(p => {
-                const imgs = Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []);
-                const liked = (p.likes || []).includes('u_me');
-                const myEmo = p.reactions?.['u_me'] || '';
-                return `
-                  <article class="py-4 flex items-start gap-3">
-                    <button onclick="openProfileModal('${p.authorId}')">${renderAvatarHtml(p.authorId, 'w-10 h-10', 'text-xs')}</button>
-                    <div class="flex-1 min-w-0">
-                      <div class="flex items-center justify-between">
-                        <button onclick="openProfileModal('${p.authorId}')" class="text-sm font-semibold text-[#576B95]">${escapeHtml(getDisplayName(p.authorId))}</button>
-                        <div class="flex items-center gap-2 text-xs text-[#999]">
-                          <span>${formatTime(p.ts)}</span>
-                          ${p.authorId === 'u_me' ? `<button onclick="deleteMoment('${p.id}')" class="hover:text-[#FA5151]"><i class="fa-regular fa-trash-can"></i></button>` : ''}
-                        </div>
-                      </div>
-                      <p class="text-sm mt-1 whitespace-pre-wrap">${escapeHtml(p.text)}</p>
-                      ${imgs.length ? `<div class="mt-2 grid ${imgs.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-2">${imgs.map(src => `<img src="${src}" onclick="openImageLightbox('${src}')" class="max-h-64 w-full rounded-xl object-cover cursor-pointer border" />`).join('')}</div>` : ''}
-                      ${p.music ? `<div class="mt-2 px-3 py-2 rounded-xl bg-[#F7F7F7] border text-xs flex items-center gap-2"><i class="fa-solid fa-music text-[#07C160]"></i><b>${escapeHtml(p.music.title)}</b><span class="text-[#777]">${escapeHtml(p.music.artist || '')}</span></div>` : ''}
-                      ${p.file ? `<div class="mt-2 px-3 py-2 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs flex items-center justify-between"><span><i class="fa-solid fa-file text-[#2563EB] mr-1.5"></i>${escapeHtml(p.file.name)}</span><span class="text-[#64748B]">${escapeHtml(p.file.size || '')}</span></div>` : ''}
-                      <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-                        <button onclick="toggleLikeMoment('${p.id}')" class="px-2.5 py-1 rounded-lg border ${liked ? 'text-[#FA5151] border-[#FA5151]/40 bg-[#FA5151]/5' : 'text-[#666]'}"><i class="${liked?'fa-solid':'fa-regular'} fa-heart mr-1"></i>${(p.likes||[]).length}</button>
-                        ${['❤️','👍','😂','😮'].map(em => `<button onclick="setMomentReaction('${p.id}','${em}')" class="px-2 py-1 rounded-lg border ${myEmo===em?'border-[#07C160] bg-[#E8F7EE]':'border-[#EFEFEF]'}">${em}</button>`).join('')}
-                        <button onclick="triggerMomentEngage('${p.id}')" class="px-2.5 py-1 rounded-lg border text-[#07C160] font-medium">Gọi tương tác</button>
-                      </div>
-                      <div class="mt-2.5 p-2.5 rounded-xl bg-[#F7F7F7] space-y-1.5 text-xs">
-                        ${(p.comments || []).map(cm => `<div><span class="font-semibold text-[#576B95]">${escapeHtml(getDisplayName(cm.authorId))}:</span> ${escapeHtml(cm.text)}</div>`).join('')}
-                        <div class="flex gap-1.5 pt-1">
-                          <input id="cmt-input-${p.id}" placeholder="Bình luận (gõ @Tên để tag)..." onkeydown="if(event.key==='Enter') addMomentComment('${p.id}')" class="flex-1 border rounded-lg px-2.5 py-1 bg-white" />
-                          <button onclick="addMomentComment('${p.id}')" class="px-3 py-1 rounded-lg bg-[#07C160] text-white font-semibold">Gửi</button>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-    function handleMomentMultiImages(e) {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      state.pendingMomentImages = state.pendingMomentImages || [];
-      files.forEach(f => {
-        const r = new FileReader();
-        r.onload = () => { state.pendingMomentImages.push(r.result); renderMain(); };
-        r.readAsDataURL(f);
-      });
-    }
-    function handleMomentFileUpload(e) {
-      const f = e.target.files?.[0]; if (!f) return;
-      state.pendingMomentFile = { name: f.name, size: (f.size / 1024).toFixed(1) + ' KB' };
-      renderMain();
-    }
-    function openMomentMusicModal() {
-      openModal(`
-        <div class="p-5 space-y-3 text-xs">
-          <div class="font-bold text-sm">Đính kèm nhạc</div>
-          <input id="m-title" placeholder="Tên bài hát" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <input id="m-artist" placeholder="Ca sĩ" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <div class="flex justify-end gap-2"><button onclick="closeModal()" class="px-3 py-1.5 rounded-xl bg-[#F2F2F2]">Hủy</button><button onclick="state.pendingMomentMusic={title:(document.getElementById('m-title').value||'').trim(),artist:(document.getElementById('m-artist').value||'').trim()}; closeModal(); renderMain();" class="px-3 py-1.5 rounded-xl bg-[#07C160] text-white font-semibold">Lưu</button></div>
-        </div>
-      `);
-    }
-    function publishMoment() {
-      const text = (document.getElementById('new-moment-text')?.value || '').trim();
-      const imgs = state.pendingMomentImages || [];
-      if (!text && !imgs.length && !state.pendingMomentMusic && !state.pendingMomentFile) return;
-      const post = {
-        id: 'p_' + Date.now(), authorId: PRIMARY_USER_ID, tag: 'Đời sống', text,
-        images: imgs, image: imgs[0] || '', music: state.pendingMomentMusic || null, file: state.pendingMomentFile || null,
-        ts: Date.now(), likes: ['u_me'], reactions: { u_me: '❤️' }, comments: []
-      };
-      state.moments.unshift(post);
-      state.pendingMomentImages = []; state.pendingMomentMusic = null; state.pendingMomentFile = null;
-      saveState(); renderMain(); showToast('Đã đăng bài!', 'success');
-      if (state.autoMomentComment) setTimeout(() => triggerMomentEngage(post.id), 700);
-    }
-    function toggleLikeMoment(id) {
-      const p = state.moments.find(x => x.id === id); if (!p) return;
-      p.likes = p.likes || [];
-      p.likes = p.likes.includes('u_me') ? p.likes.filter(x => x !== 'u_me') : [...p.likes, 'u_me'];
-      saveState(); renderMain();
-    }
-    function setMomentReaction(id, em) {
-      const p = state.moments.find(x => x.id === id); if (!p) return;
-      p.reactions = p.reactions || {};
-      p.reactions['u_me'] = p.reactions['u_me'] === em ? '' : em;
-      saveState(); renderMain();
-    }
-    function addMomentComment(id) {
-      const inp = document.getElementById('cmt-input-' + id);
-      const text = (inp?.value || '').trim(); if (!text) return;
-      const p = state.moments.find(x => x.id === id); if (!p) return;
-      p.comments = p.comments || [];
-      p.comments.push({ id: 'c_' + Date.now(), authorId: PRIMARY_USER_ID, text });
-      saveState(); renderMain();
-      const tagged = Object.keys(state.characters).find(uid => uid !== 'u_me' && text.toLowerCase().includes(getDisplayName(uid).toLowerCase()));
-      if (tagged) {
-        setTimeout(() => {
-          p.comments.push({ id: 'c_' + Date.now(), authorId: tagged, text: 'Tớ thấy rồi nha, lát nhắn riêng trao đổi thêm.' });
-          saveState(); renderMain();
-        }, 600);
-      }
-    }
-    function triggerMomentEngage(id) {
-      const p = state.moments.find(x => x.id === id); if (!p) return;
-      const bank = {
-        u_ct: 'Nhớ giữ nhịp, đừng thức khuya.',
-        u_tgh: 'U mê bài này ghê á bà ơi 🧋',
-        u_bad: 'Ổn áp đấy, chiều anh em mình chốt nốt.',
-        u_tgd: 'Chị Âm đăng gì cũng đẹp hết á 😊'
-      };
-      const pick = ['u_ct', 'u_tgh', 'u_tgd'].sort(() => Math.random() - 0.5).slice(0, 2);
-      p.likes = Array.from(new Set([...(p.likes || []), ...pick]));
-      p.comments = p.comments || [];
-      pick.forEach(uid => {
-        if (!p.comments.some(c => c.authorId === uid && c.text === bank[uid])) {
-          p.comments.push({ id: 'c_' + Date.now() + '_' + uid, authorId: uid, text: bank[uid] });
-        }
-      });
-      saveState(); renderMain(); showToast('Đã có tương tác mới!', 'info');
-    }
-    function openImageLightbox(src) {
-      openModal(`<div class="bg-black p-3 flex flex-col items-center"><div class="w-full flex justify-end mb-2"><button onclick="closeModal()" class="text-white text-sm"><i class="fa-solid fa-xmark"></i></button></div><img src="${src}" class="max-h-[75dvh] rounded-xl object-contain" /></div>`);
-    }
-    function openEditBioModal(charId) {
-      const c = state.characters[charId]; if (!c) return;
-      openModal(`
-        <div class="p-5 space-y-3 text-xs">
-          <div class="font-bold text-sm">Chỉnh sửa / Xóa Bio</div>
-          <textarea id="bio-txt" rows="3" class="w-full border rounded-xl p-2.5 text-sm">${escapeHtml(c.bio || '')}</textarea>
-          <div class="flex justify-between">
-            <button onclick="state.characters['${charId}'].bio=''; saveState(); closeModal(); renderMain();" class="px-3 py-1.5 rounded-xl bg-[#FEE2E2] text-[#DC2626] font-semibold">Xóa Bio</button>
-            <div class="flex gap-2"><button onclick="closeModal()" class="px-3 py-1.5 rounded-xl bg-[#F2F2F2]">Hủy</button><button onclick="state.characters['${charId}'].bio=(document.getElementById('bio-txt').value||'').trim(); saveState(); closeModal(); renderMain();" class="px-3 py-1.5 rounded-xl bg-[#07C160] text-white font-semibold">Lưu</button></div>
-          </div>
-        </div>
-      `);
-    }
-    function openProfileModal(charId) {
-      const c = state.characters[charId]; if (!c) return;
-      openModal(`
-        <div class="p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">${renderAvatarHtml(charId, 'w-16 h-16', 'text-xl')}<div><div class="text-base font-bold">${escapeHtml(getDisplayName(charId))}</div><div class="text-xs text-[#666]">${escapeHtml(c.role)}</div></div></div>
-            <button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
-          </div>
-          ${c.bio ? `<div class="text-xs text-[#555]">${escapeHtml(c.bio)}</div>` : ''}
-          <div class="flex flex-wrap gap-2">
-            ${c.avatarImg ? `<button onclick="openAvatarLightbox('${charId}')" class="px-3 py-1.5 rounded-xl border text-xs font-medium"><i class="fa-regular fa-eye mr-1"></i> Xem ảnh</button>` : ''}
-            <button onclick="openEditCharacterModal('${charId}')" class="px-3 py-1.5 rounded-xl border text-xs font-medium"><i class="fa-solid fa-pen mr-1"></i> Chỉnh sửa</button>
-            <label class="px-3 py-1.5 rounded-xl bg-[#E8F7EE] text-[#07C160] text-xs font-semibold cursor-pointer">Đổi ảnh<input type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event,'${charId}')" /></label>
-            ${charId !== PRIMARY_USER_ID ? `<button onclick="closeModal(); openConversation('${charId}')" class="px-3 py-1.5 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Nhắn tin</button>` : ''}
-          </div>
-        </div>
-      `);
-    }
-    function openEditCharacterModal(charId) {
-      const c = state.characters[charId]; if (!c) return;
-      openModal(`
-        <div class="p-5 space-y-3 text-xs">
-          <div class="flex justify-between items-center"><div class="font-bold text-sm">Chỉnh sửa: ${escapeHtml(c.name)}</div><button onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
-          <input id="ec-nick" value="${escapeHtml(c.nickname || c.name)}" placeholder="Tên hiển thị" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <input id="ec-role" value="${escapeHtml(c.role || '')}" placeholder="Vai trò" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <input id="ec-bio" value="${escapeHtml(c.bio || '')}" placeholder="Bio" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <input id="ec-pro" value="${escapeHtml(c.pronouns || '')}" placeholder="Xưng hô" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <textarea id="ec-style" rows="2" placeholder="Phong cách AI" class="w-full border rounded-xl px-3 py-2 text-sm">${escapeHtml(c.style || '')}</textarea>
-          <div class="flex justify-end gap-2">
-            <button onclick="openProfileModal('${charId}')" class="px-3 py-1.5 rounded-xl bg-[#F2F2F2]">Quay lại</button>
-            <button onclick="c=state.characters['${charId}']; c.nickname=document.getElementById('ec-nick').value.trim(); c.role=document.getElementById('ec-role').value.trim(); c.bio=document.getElementById('ec-bio').value.trim(); c.pronouns=document.getElementById('ec-pro').value.trim(); c.style=document.getElementById('ec-style').value.trim(); saveState(); closeModal(); renderAll(); showToast('Đã lưu nhân vật!','success');" class="px-4 py-1.5 rounded-xl bg-[#07C160] text-white font-semibold">Lưu</button>
-          </div>
-        </div>
-      `);
-    }
-    function renderContactsPanel(container) {
-      const chars = Object.values(state.characters).filter(c => c.id !== 'u_me');
-      container.innerHTML = `<header class="h-14 bg-white border-b px-4 flex items-center font-bold text-sm">Danh bạ (${chars.length})</header><div class="p-4 space-y-2">${chars.map(c => `<div class="bg-white p-3 rounded-2xl border flex items-center justify-between"><button onclick="openProfileModal('${c.id}')" class="flex items-center gap-3 text-left">${renderAvatarHtml(c.id,'w-10 h-10','text-xs')}<div><div class="text-sm font-semibold">${escapeHtml(c.name)}</div><div class="text-xs text-[#777]">${escapeHtml(c.role)}</div></div></button><button onclick="openConversation('${c.id}')" class="px-3 py-1.5 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Nhắn</button></div>`).join('')}</div>`;
-    }
-    function renderGroupsPanel(container) {
-      const groups = Object.values(state.groups);
-      container.innerHTML = `<header class="h-14 bg-white border-b px-4 flex items-center font-bold text-sm">Nhóm (${groups.length})</header><div class="p-4 space-y-2">${groups.map(g => `<div class="bg-white p-3.5 rounded-2xl border flex items-center justify-between"><div class="flex items-center gap-3">${renderAvatarHtml(g.id,'w-10 h-10','text-xs')}<div><div class="text-sm font-semibold">${escapeHtml(g.name)}</div><div class="text-xs text-[#777]">${g.topic}</div></div></div><button onclick="openConversation('${g.id}')" class="px-3 py-1.5 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Mở</button></div>`).join('')}</div>`;
-    }
-    function renderSettingsPanel(container) {
-      container.innerHTML = `
-        <header class="h-14 bg-white border-b px-4 flex items-center font-bold text-sm">Cài đặt & AI</header>
-        <div class="p-4 space-y-3 max-w-lg">
-          <div class="bg-white p-4 rounded-2xl border space-y-2 text-xs">
-            <div class="font-bold text-sm">API Key & Fallback AI</div>
-            <select onchange="state.aiProvider=this.value; saveState();" class="w-full border rounded-xl px-3 py-2">
-              <option value="gemini" ${state.aiProvider==='gemini'?'selected':''}>Gemini → Groq → OpenRouter</option>
-              <option value="groq" ${state.aiProvider==='groq'?'selected':''}>Groq → OpenRouter → Gemini</option>
-              <option value="openrouter" ${state.aiProvider==='openrouter'?'selected':''}>OpenRouter → Groq → Gemini</option>
-            </select>
-            <input id="set-gemini" type="password" value="${escapeHtml(state.apiKey||'')}" placeholder="Gemini API Key" class="w-full border rounded-xl px-3 py-2" />
-            <input id="set-groq" type="password" value="${escapeHtml(state.groqApiKey||'')}" placeholder="Groq API Key" class="w-full border rounded-xl px-3 py-2" />
-            <input id="set-or" type="password" value="${escapeHtml(state.openrouterApiKey||'')}" placeholder="OpenRouter API Key" class="w-full border rounded-xl px-3 py-2" />
-            <button onclick="state.apiKey=document.getElementById('set-gemini').value.trim(); state.groqApiKey=document.getElementById('set-groq').value.trim(); state.openrouterApiKey=document.getElementById('set-or').value.trim(); saveState(); showToast('Đã lưu API Key!','success');" class="w-full py-2 rounded-xl bg-[#07C160] text-white font-semibold">Lưu cấu hình AI</button>
-          </div>
-          <div class="bg-white p-4 rounded-2xl border flex items-center justify-between"><div><div class="text-sm font-bold">Chế độ ca làm việc</div><div class="text-xs text-[#666]">Tự động / Tăng ca / Tan ca</div></div><select onchange="state.workShiftMode=this.value; saveState();" class="border rounded-xl px-2.5 py-1.5 text-xs"><option value="auto" ${state.workShiftMode==='auto'?'selected':''}>Tự động</option><option value="overtime_20" ${state.workShiftMode==='overtime_20'?'selected':''}>Tăng ca 20h</option><option value="overtime_21" ${state.workShiftMode==='overtime_21'?'selected':''}>Tăng ca 21h</option><option value="off_duty" ${state.workShiftMode==='off_duty'?'selected':''}>Tan ca</option></select></div>
-          <div class="bg-white p-4 rounded-2xl border flex items-center justify-between"><div><div class="text-sm font-bold">Chế độ tối</div><div class="text-xs text-[#666]">Sáng / Tối</div></div><button onclick="state.darkMode=!state.darkMode; applyTheme(); saveState(); renderMain();" class="px-3 py-1.5 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Đổi</button></div>
-          <div class="bg-white p-4 rounded-2xl border flex items-center justify-between"><div><div class="text-sm font-bold">Tự động bình luận Moments</div><div class="text-xs text-[#666]">Tương tác khi đăng bài</div></div><button onclick="state.autoMomentComment=!state.autoMomentComment; saveState(); renderMain();" class="px-3 py-1.5 rounded-xl ${state.autoMomentComment?'bg-[#07C160]':'bg-[#999]'} text-white text-xs font-semibold">${state.autoMomentComment?'Đang bật':'Đang tắt'}</button></div>
-          <div class="bg-white p-4 rounded-2xl border flex items-center justify-between"><div><div class="text-sm font-bold">Tự động nhắn lại</div><div class="text-xs text-[#666]">Nhân vật chủ động hỏi thăm</div></div><button onclick="state.proactivePing=!state.proactivePing; saveState(); renderMain();" class="px-3 py-1.5 rounded-xl ${state.proactivePing?'bg-[#07C160]':'bg-[#999]'} text-white text-xs font-semibold">${state.proactivePing?'Đang bật':'Đang tắt'}</button></div>
-        </div>
-      `;
-    }
-    function renderAll() { applyTheme(); renderNavState(); renderSidebar(); renderMain(); renderResponsivePanels(); }
-    window.addEventListener('resize', renderResponsivePanels);
-    window.onload = function() {
-      renderAll();
-      setInterval(() => {
-        Object.keys(replyLocks).forEach(k => { if (Date.now() - replyLocks[k] > 10000) { delete replyLocks[k]; delete typingMap[k]; } });
-        if (!state.proactivePing) return;
-        const ids = ['u_ct', 'u_byh', 'u_tgh', 'u_tgd'];
-        const id = ids[Math.floor(Math.random() * ids.length)];
-        if (typingMap[id]) return;
-        const text = generateOfflineReply(id, id);
-        const last = state.messages[id]?.slice(-1)[0];
-        if (last && last.text === text) return;
-        state.messages[id].push({ id: 'm_pro_' + Date.now(), senderId: id, type: 'text', text, ts: Date.now(), reactions: {} });
-        if (state.tab !== 'chat' || state.activeConvId !== id) state.unread[id] = (state.unread[id] || 0) + 1;
-        saveState(); renderNavState(); renderSidebar();
-        if (state.tab === 'chat' && state.activeConvId === id) renderMain();
-      }, 25000);
-    };
   </script>
 </body>
 </html>
