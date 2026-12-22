@@ -73,6 +73,20 @@
     .fade-in { animation: fadeIn 0.18s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    /* Dark mode support */
+    html.dark, html.dark body { background: #111417; color: #E5E7EB; }
+    html.dark #app, html.dark #middle-sidebar, html.dark #sidebar-body, html.dark #main-area, html.dark .bg-white { background-color: #1A1D21 !important; color: #E5E7EB; }
+    html.dark #nav-rail, html.dark #mobile-bottom-nav, html.dark header, html.dark footer, html.dark .bg-\[\#F7F7F7\], html.dark .bg-\[\#F9FAFB\], html.dark .bg-\[\#F5F5F5\] { background-color: #15181C !important; border-color: #2A2E35 !important; }
+    html.dark .border-\[\#E5E5E5\], html.dark .border-\[\#EFEFEF\], html.dark .border-\[\#EAEAEA\], html.dark .border-\[\#F2F2F2\] { border-color: #2A2E35 !important; }
+    html.dark .text-\[\#191919\], html.dark .text-\[\#333\], html.dark .text-\[\#444\], html.dark .text-\[\#555\] { color: #E5E7EB !important; }
+    html.dark .bubble-other { background: #23272E !important; color: #F3F4F6 !important; border-color: #323741 !important; }
+    html.dark .bubble-other::after { border-right-color: #23272E !important; }
+    html.dark .bubble-other::before { border-right-color: #323741 !important; }
+    html.dark .bubble-me { background: #07C160 !important; color: #FFFFFF !important; }
+    html.dark .bubble-me::after { border-left-color: #07C160 !important; }
+    html.dark input, html.dark textarea, html.dark select { background-color: #23272E !important; color: #F3F4F6 !important; border-color: #323741 !important; }
+    html.dark .hover\:bg-\[\#F5F5F5\]:hover, html.dark .hover\:bg-\[\#EAEAEA\]:hover { background-color: #252A32 !important; }
+    html.dark .bg-\[\#EAEAEA\], html.dark .bg-\[\#F2F2F2\] { background-color: #262B33 !important; }
   </style>
 </head>
 <body class="h-[100dvh] w-screen overflow-hidden flex flex-col">
@@ -288,6 +302,7 @@
         apiKey: '',
         modelName: 'gemini-2.5-flash',
         replyDelaySec: 30,
+        darkMode: false,
         soundEnabled: false,
         autoMomentComments: true,
         recentStickers: [STICKER_LIBRARY.Zalo[0], STICKER_LIBRARY.Messenger[1]],
@@ -1026,9 +1041,10 @@
       main.innerHTML = `
         <!-- Clean Chat Header (NO raw honorific/pronoun badges) -->
         <header class="h-[60px] shrink-0 px-3 sm:px-5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between gap-2 z-10">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <button onclick="backToMobileSidebar()" class="md:hidden w-8 h-8 rounded-lg hover:bg-[#EAEAEA] flex items-center justify-center text-[#444] shrink-0">
-              <i class="fa-solid fa-chevron-left"></i>
+          <div class="flex items-center gap-2 min-w-0">
+            <button onclick="backToMobileSidebar()" title="Quay lại danh sách chat" class="md:hidden h-9 px-2.5 rounded-xl bg-[#EAEAEA] hover:bg-[#DFDFDF] flex items-center gap-1 text-[#191919] text-xs font-semibold shrink-0 active:scale-95 transition">
+              <i class="fa-solid fa-chevron-left text-[11px]"></i>
+              <span>Chat</span>
             </button>
             ${renderAvatarHtml(convId, 'w-9 h-9', 'text-xs')}
             <div class="min-w-0">
@@ -1127,26 +1143,35 @@
       const allReactions = Object.values(m.reactions || {});
       const uniqueReacts = [...new Set(allReactions)];
 
-      const quoteHtml = m.replyTo ? `
-        <div class="mb-1.5 px-2.5 py-1 rounded-lg ${isMe ? 'bg-black/5 border-l-2 border-[#07C160]' : 'bg-[#F5F5F5] border-l-2 border-[#576B95]'} text-[11px] max-w-[82vw] sm:max-w-[420px]">
-          <div class="font-semibold ${isMe ? 'text-[#067a3d]' : 'text-[#576B95]'} truncate">${escapeHtml(getDisplayName(m.replyTo.senderId))}</div>
-          <div class="text-[#555] truncate">${escapeHtml(m.replyTo.type === 'sticker' ? `[Sticker] ${m.replyTo.sticker?.label || ''}` : m.replyTo.text)}</div>
+      // Instagram-style clean quoted reply header placed ABOVE the bubble
+      const igQuoteHtml = m.replyTo ? `
+        <div class="mb-1 flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[78vw] sm:max-w-[380px]">
+          <span class="text-[10px] text-[#888] mb-0.5 px-1">
+            ${isMe ? `Bạn đã trả lời ${escapeHtml(getDisplayName(m.replyTo.senderId))}` : `${escapeHtml(getDisplayName(m.senderId))} đã trả lời ${escapeHtml(getDisplayName(m.replyTo.senderId))}`}
+          </span>
+          <div class="flex items-center gap-2 ${isMe ? 'flex-row-reverse' : ''}">
+            <span class="w-[3px] self-stretch min-h-[20px] rounded-full bg-[#D1D5DB] shrink-0"></span>
+            <div class="px-2.5 py-1 rounded-xl bg-black/[0.04] text-[12px] text-[#666] line-clamp-1 max-w-[68vw] sm:max-w-[320px]">
+              ${escapeHtml(m.replyTo.type === 'sticker' ? `[Sticker] ${m.replyTo.sticker?.label || ''}` : m.replyTo.text)}
+            </div>
+          </div>
         </div>
       ` : '';
 
       const contentHtml = m.type === 'sticker'
-        ? `<div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">${quoteHtml}${renderStickerCard(m.sticker, false)}</div>`
-        : `<div class="${isMe ? 'bubble-me' : 'bubble-other'} rounded-xl px-3.5 py-2 text-[14px] leading-relaxed shadow-sm whitespace-pre-wrap break-words max-w-[82vw] sm:max-w-[460px]">${quoteHtml}${escapeHtml(m.text)}</div>`;
+        ? `<div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">${renderStickerCard(m.sticker, false)}</div>`
+        : `<div class="${isMe ? 'bubble-me' : 'bubble-other'} rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed shadow-sm whitespace-pre-wrap break-words">${escapeHtml(m.text)}</div>`;
 
       return `
         <div class="group flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''} fade-in">
           ${renderAvatarHtml(m.senderId, 'w-9 h-9', 'text-xs')}
-          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[85%]">
+          <div class="flex flex-col min-w-0 flex-1 ${isMe ? 'items-end' : 'items-start'}">
             ${group && !isMe ? `<span class="text-[11px] text-[#777] mb-0.5 px-1">${escapeHtml(getDisplayName(m.senderId))}</span>` : ''}
-            <div class="relative flex items-center gap-1.5 ${isMe ? 'flex-row-reverse' : ''}">
+            ${igQuoteHtml}
+            <div class="relative flex items-center gap-1.5 max-w-[82%] sm:max-w-[460px] ${isMe ? 'flex-row-reverse' : ''}">
               ${contentHtml}
               <!-- Quick Reaction, Reply & Recall Picker on Hover -->
-              <div class="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition flex items-center bg-white border border-[#E5E5E5] rounded-full px-1.5 py-0.5 shadow-sm gap-0.5 z-10">
+              <div class="hidden sm:flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition items-center bg-white border border-[#E5E5E5] rounded-full px-1.5 py-0.5 shadow-sm gap-0.5 z-10 shrink-0">
                 ${REACTION_EMOJIS.map(em => `
                   <button onclick="toggleReaction('${convId}', '${m.id}', '${em}')" title="Thả ${em}" class="w-6 h-6 rounded-full hover:bg-[#F2F2F2] text-xs flex items-center justify-center ${myReaction === em ? 'bg-[#E4F7EC] ring-1 ring-[#07C160]' : ''}">${em}</button>
                 `).join('')}
@@ -1157,6 +1182,8 @@
             </div>
             <div class="flex items-center gap-2 mt-1 px-1">
               <span class="text-[10px] text-[#999]">${formatTime(m.ts)}</span>
+              <button onclick="startReply('${convId}', '${m.id}')" class="sm:hidden text-[10px] text-[#07C160] font-medium">Trả lời</button>
+              ${isMe ? `<button onclick="recallMessage('${convId}', '${m.id}')" class="sm:hidden text-[10px] text-[#999]">Thu hồi</button>` : ''}
               ${uniqueReacts.length ? `
                 <button onclick="toggleReaction('${convId}', '${m.id}', '${myReaction || uniqueReacts[0]}')" title="Nhấn để bật/gỡ reaction của bạn" class="px-1.5 py-0.5 rounded-full bg-white border border-[#E5E5E5] shadow-sm text-[11px] flex items-center gap-1 hover:border-[#07C160]">
                   <span>${uniqueReacts.join(' ')}</span>
@@ -1437,18 +1464,35 @@
     }
 
     async function callGeminiAPI(convId, sender, userLastText) {
-      const history = (state.messages[convId] || []).slice(-6).map(m => {
+      const history = (state.messages[convId] || []).slice(-10).map(m => {
         const who = m.senderId === PRIMARY_USER_ID ? 'Ôn Tĩnh Âm' : getDisplayName(m.senderId);
         return `${who}: ${m.text}`;
       }).join('\n');
 
+      const now = new Date();
+      const days = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+      const hour = now.getHours();
+      const minute = String(now.getMinutes()).padStart(2, '0');
+      const dayPart = hour < 5 ? 'đêm khuya'
+        : hour < 11 ? 'buổi sáng'
+        : hour < 14 ? 'buổi trưa'
+        : hour < 18 ? 'buổi chiều'
+        : hour < 22 ? 'buổi tối'
+        : 'đêm muộn';
+      const timeContext = `${days[now.getDay()]}, ${hour}:${minute} (${dayPart})`;
+
       const groupRule = isGroup(convId) ? `\nBối cảnh nhóm: ${state.groups[convId].name} (${state.groups[convId].topic}). Quy tắc: ${state.groups[convId].rule}.` : '';
       const systemPrompt = `Bạn đang nhập vai ${sender.name} (${sender.role}).
+Thời gian thực hiện tại: ${timeContext}. Hãy phản ứng tự nhiên đúng với giờ giấc này (ví dụ: sáng hỏi chào/cà phê, trưa nhắc ăn cơm, tối/đêm nhắc nghỉ ngơi hoặc nói chuyện đúng không khí khuya).
 Mối quan hệ với Ôn Tĩnh Âm: ${sender.relationship}.
 Sắc thái: ${sender.vibe}.
 Xưng hô bắt buộc: ${sender.pronouns}.
 Ghi chú nhân vật: ${sender.note}.${groupRule}
-Quy tắc trả lời: Chỉ trả lời 1-2 câu ngắn gọn, tự nhiên như nhắn tin WeChat bằng tiếng Việt, bám sát tin nhắn cuối của Ôn Tĩnh Âm, KHÔNG lặp lại ý cũ, KHÔNG thêm tiền tố tên nhân vật.
+
+Trí tuệ cảm xúc (EQ) & Quy tắc phản hồi:
+- Đọc kỹ cảm xúc ngầm sau lời nhắn của Ôn Tĩnh Âm (mệt mỏi, bận rộn, khó chịu, né tránh, vui vẻ, trêu đùa hay đang muốn được quan tâm).
+- Đáp lại tinh tế, có chiều sâu cảm xúc đúng với vai vế và mối quan hệ (không máy móc, không giảng đạo, không lặp lại ý cũ).
+- Trả lời 1-3 câu ngắn gọn tự nhiên như nhắn tin WeChat tiếng Việt. KHÔNG thêm tiền tố tên nhân vật.
 
 Lịch sử gần đây:
 ${history}
@@ -1462,7 +1506,7 @@ ${history}
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: systemPrompt }] }],
-          generationConfig: { temperature: 0.85, maxOutputTokens: 160 }
+          generationConfig: { temperature: 0.9, maxOutputTokens: 220 }
         })
       });
 
@@ -2070,6 +2114,18 @@ ${history}
               </label>
             </div>
 
+            <!-- Dark Mode Toggle -->
+            <div class="bg-white rounded-2xl border border-[#E5E5E5] p-5 shadow-sm flex items-center justify-between gap-4">
+              <div>
+                <h2 class="text-sm font-semibold text-[#191919] flex items-center gap-2"><i class="fa-solid fa-moon text-[#576B95]"></i> Chế độ tối (Dark Mode)</h2>
+                <p class="text-xs text-[#777] mt-0.5">Chuyển đổi giao diện giữa nền sáng WeChat và nền tối dịu mắt.</p>
+              </div>
+              <label class="inline-flex items-center cursor-pointer">
+                <input type="checkbox" ${state.darkMode ? 'checked' : ''} onchange="toggleDarkMode(this.checked)" class="sr-only peer" />
+                <div class="w-11 h-6 bg-gray-200 rounded-full peer peer-checked:bg-[#07C160] relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+              </label>
+            </div>
+
             <!-- Reply Delay Configuration -->
             <div class="bg-white rounded-2xl border border-[#E5E5E5] p-5 shadow-sm">
               <div class="flex items-center justify-between gap-2">
@@ -2329,6 +2385,10 @@ ${history}
           <button onclick="closeModal()" class="text-[#777] hover:text-[#191919]"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="p-5 space-y-3">
+          <label class="w-full py-2.5 px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-sm transition">
+            <i class="fa-solid fa-upload"></i> Tải ảnh bìa từ thiết bị
+            <input type="file" accept="image/*" class="hidden" onchange="handleCoverFileUpload(event)" />
+          </label>
           <div class="grid grid-cols-2 gap-2.5">
             ${COVER_PRESETS.map(p => `
               <button onclick="setCover('gradient', '${p.css}')" class="h-16 rounded-xl border border-[#E5E5E5] hover:border-[#07C160] text-xs font-medium text-[#191919] shadow-sm" style="background:${p.css}">${p.label}</button>
@@ -2343,6 +2403,30 @@ ${history}
           </div>
         </div>
       `);
+    }
+
+    function handleCoverFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target?.result;
+        if (dataUrl) {
+          setCover('url', dataUrl);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', Boolean(state.darkMode));
+    }
+
+    function toggleDarkMode(enabled) {
+      state.darkMode = Boolean(enabled);
+      applyTheme();
+      saveState();
+      showToast(state.darkMode ? 'Đã bật chế độ tối!' : 'Đã chuyển về chế độ sáng!', 'info');
     }
 
     function setCover(type, value) {
@@ -2519,6 +2603,7 @@ ${history}
      * 12. INITIALIZATION
      *************************************************************************/
     function renderAll() {
+      applyTheme();
       updateRailAvatar();
       updateNavBadges();
       renderSidebar();
