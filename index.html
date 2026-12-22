@@ -1259,6 +1259,12 @@
           ? '\nTrạng thái hiện tại: Anh đang đi ăn trưa chung với Ôn Tĩnh Âm.'
           : '');
 
+      const convHistory = (state.messages[convId] || []).filter(m => !m.recalled && m.text).slice(-10);
+      const recentMsgs = convHistory.map(m => ({
+        role: m.senderId === PRIMARY_USER_ID ? 'user' : 'assistant',
+        content: m.senderId === PRIMARY_USER_ID ? m.text : `${getDisplayName(m.senderId)}: ${m.text}`
+      }));
+
       const systemText = `Bạn đang nhập vai ${sender.name} (${sender.role}) nhắn tin WeChat với Ôn Tĩnh Âm.
 Thời gian thực: ${timeContext}. Khung giờ: ${shift.slot} (${shift.hint}).
 Quy ước ca làm: 08:00–11:00 ca sáng, 11:00–14:00 nghỉ trưa, 14:00–17:00 ca chiều; có thể tăng ca tới 20:00–21:00 tùy nhân vật/người dùng.${lateNightHint}${diningContext}
@@ -1279,10 +1285,25 @@ QUY TẮC:
 - Trả lời thẳng vào đúng câu Ôn Tĩnh Âm vừa nhắn, tự nhiên, dễ hiểu, có EQ cao, KHÔNG viết câu tối nghĩa hay lẫn lộn tiếng Anh/Trung.
 - Có thể trả lời bất đối xứng (ngắn gọn, lửng, hoặc 2 bong bóng tin nhắn ngắn ngăn cách bằng |||).
 - TUYỆT ĐỐI không ghi tiền tố "${sender.name}:" ở đầu bất kỳ dòng nào.`;
+      const openaiMessages = [
+        { role: 'system', content: systemText },
+        ...recentMsgs,
+        { role: 'user', content: userLastText || '' }
+      ];
       // Chuỗi dự phòng nối tiếp (Fallback Chain): OpenRouter -> Groq -> Gemini -> Offline
       const orKey = (state.openrouterApiKey || '').trim().replace(/\s+/g, '');
       const groqKey = (state.groqApiKey || '').trim().replace(/\s+/g, '');
       const apiKey = (state.apiKey || '').trim().replace(/\s+/g, '');
+
+      const fetchWithTimeout = async (url, options = {}, timeoutMs = 12000) => {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: ctrl.signal });
+        } finally {
+          clearTimeout(timer);
+        }
+      };
 
       const chain = [
         ...(state.aiProvider === 'openrouter' ? ['openrouter', 'groq', 'gemini']
@@ -1301,7 +1322,7 @@ QUY TẮC:
         if (provider === 'groq' && groqKey) {
           try {
             let gModel = state.groqModel || 'llama-3.3-70b-versatile';
-            const callGroq = async (m) => fetch('https://api.groq.com/openai/v1/chat/completions', {
+            const callGroq = async (m) => fetchWithTimeout('https://api.groq.com/openai/v1/chat/completions', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${groqKey}` },
               body: JSON.stringify({
@@ -1316,7 +1337,7 @@ QUY TẮC:
             let res = await callGroq(gModel);
             // Tự động dò model chat Groq đang hoạt động nếu bị 404
             if (res.status === 404) {
-              const listRes = await fetch('https://api.groq.com/openai/v1/models', {
+              const listRes = await fetchWithTimeout('https://api.groq.com/openai/v1/models', {
                 headers: { 'Authorization': `Bearer ${groqKey}` }
               });
               if (listRes.ok) {
@@ -1350,7 +1371,7 @@ QUY TẮC:
         if (provider === 'openrouter' && orKey) {
           try {
             let oModel = state.openrouterModel || 'deepseek/deepseek-chat-v3-0324:free';
-            const callOR = async (m) => fetch('https://openrouter.ai/api/v1/chat/completions', {
+            const callOR = async (m) => fetchWithTimeout('https://openrouter.ai/api/v1/chat/completions', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${orKey}` },
               body: JSON.stringify({
@@ -1363,7 +1384,7 @@ QUY TẮC:
             let res = await callOR(oModel);
             // Tự động lấy danh sách model :free đang sống trên OpenRouter nếu bị 404
             if (res.status === 404) {
-              const listRes = await fetch('https://openrouter.ai/api/v1/models');
+              const listRes = await fetchWithTimeout('https://openrouter.ai/api/v1/models');
               if (listRes.ok) {
                 const listData = await listRes.json();
                 const freeModels = (listData.data || [])
@@ -1396,7 +1417,7 @@ QUY TẮC:
           let models = [...new Set([state.model || 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'])];
           // Tự động hỏi Google danh sách model chat text thật sự được phép dùng cho API Key này
           try {
-            const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+            const listRes = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
             if (listRes.ok) {
               const listData = await listRes.json();
               const liveGemini = (listData.models || [])
@@ -1416,7 +1437,7 @@ QUY TẮC:
           for (const m of models) {
             try {
               const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
-              const res = await fetch(url, {
+              const res = await fetchWithTimeout(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
