@@ -122,6 +122,11 @@
         cover: { type: 'gradient', value: COVER_PRESETS[1].css },
         apiKey: '',
         model: 'gemini-2.5-flash',
+        aiProvider: 'gemini', // 'gemini' | 'groq' | 'openrouter'
+        groqApiKey: '',
+        openrouterApiKey: '',
+        openrouterModel: 'deepseek/deepseek-chat-v3-0324:free',
+        chatFilter: 'all', // 'all' | 'direct' | 'group'
         replyDelaySec: 3,
         autoMomentComment: true,
         showQuickReply: true,
@@ -397,46 +402,66 @@
           {
             id: 'p_1', authorId: 'u_me', tag: 'Công việc',
             text: 'Chốt xong bảng đối soát lõi trước giờ chiều. Tự thưởng một ly cà phê đá rồi quay lại chiến tiếp ☕',
-            ts: hrs(2), likes: ['u_ct', 'u_otk', 'u_tgh', 'u_tdn'],
+            image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80',
+            music: { title: 'Nắng Ấm Trong Tim', artist: 'Đen Vâu • Playlist chạy deadline', url: '' },
+            ts: hrs(2), likes: ['u_ct', 'u_otk', 'u_tgh', 'u_tdn', 'u_hmk'],
             comments: [
               { id: 'c_1', authorId: 'u_ct', text: 'Uống cà phê muộn tối khó ngủ đấy. Về sớm đi.' },
               { id: 'c_2', authorId: 'u_tgh', text: 'Bà giỏi quá trời, xíu cho tui xin recap nha!' },
-              { id: 'c_3', authorId: 'u_tdn', text: 'Dạo này sếp Cố Trạch hay để ý bài bên tài chính ghê nhỉ 😊' }
+              { id: 'c_3', authorId: 'u_tdn', text: 'Dạo này sếp Cố Trạch hay để ý bài bên tài chính ghê nhỉ 😊' },
+              { id: 'c_3b', authorId: 'u_hmk', text: 'Chiều nay tớ có gửi trà sữa qua tầng bên đó rồi nha cậu.' }
             ]
           },
           {
             id: 'p_2', authorId: 'u_clv', tag: 'Công việc',
             text: 'Vừa đổi lại tone xanh mới cho banner sự kiện liên phòng ban, hy vọng sếp Cố Trạch ưng ✨',
-            ts: hrs(5), likes: ['u_tdn', 'u_hmk'],
-            comments: []
+            image: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80',
+            ts: hrs(5), likes: ['u_tdn', 'u_hmk', 'u_tgh'],
+            comments: [
+              { id: 'c_p2_1', authorId: 'u_tdn', text: 'Nhìn hiện đại hơn bản hôm qua nhiều đó Vy.' },
+              { id: 'c_p2_2', authorId: 'u_tgh', text: 'Màu đẹp xỉu, để tui gửi qua nhóm Bảo hiểm tham khảo nha.' }
+            ]
           },
           {
             id: 'p_3', authorId: 'u_lkh', tag: 'Đời sống',
             text: 'Chụp ảnh cưới từ sáng đến chiều rã rời hai cái chân, nhưng nhìn ảnh là thấy đáng ghê. Hẹn cả nhóm đại học tháng sau nha! 💍',
-            ts: hrs(7), likes: ['u_me', 'u_gdn', 'u_tna'],
+            image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80',
+            music: { title: 'Ngày Đầu Tiên', artist: 'Đức Phúc', url: '' },
+            ts: hrs(7), likes: ['u_me', 'u_gdn', 'u_tna', 'u_htb'],
             comments: [
-              { id: 'c_4', authorId: 'u_gdn', text: 'Chúc mừng ông bạn nhé, nhớ để riêng bàn cho hội FA nha!' }
+              { id: 'c_4', authorId: 'u_gdn', text: 'Chúc mừng ông bạn nhé, nhớ để riêng bàn cho hội FA nha!' },
+              { id: 'c_4b', authorId: 'u_lkh', text: 'Yên tâm, bàn đẹp nhất hội trường luôn 😂' }
             ]
           },
           {
             id: 'p_4', authorId: 'u_tna', tag: 'Cà phê',
             text: 'Cuộn phim 35mm vừa tráng xong, nắng thu đẹp xỉu. Tự nhiên nhớ cái thời trốn tiết đi uống trà sữa cổng trường cấp 3 ghê.',
-            ts: hrs(11), likes: ['u_me', 'u_htb'],
+            image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
+            music: { title: 'Tháng Tư Là Lời Nói Dối Của Em', artist: 'Hà Anh Tuấn', url: '' },
+            ts: hrs(11), likes: ['u_me', 'u_htb', 'u_lkh'],
             comments: [
-              { id: 'c_5', authorId: 'u_htb', text: 'Họp lớp nhớ vác máy phim theo chụp cho cả lớp nha bà.' }
+              { id: 'c_5', authorId: 'u_htb', text: 'Họp lớp nhớ vác máy phim theo chụp cho cả lớp nha bà.' },
+              { id: 'c_5b', authorId: 'u_tna', text: 'Okela lớp trưởng, miễn đừng ai bùng kèo là được.' }
             ]
           },
           {
             id: 'p_5', authorId: 'u_omt', tag: 'Gia đình',
             text: 'Sáng sớm 5km quanh công viên rồi làm ly đen đá. Nhà mới cũng dọn hòm hòm rồi, cuối tuần chờ mấy đứa nhỏ qua ăn tân gia 🏃‍♂️☕',
-            ts: hrs(16), likes: ['u_me', 'u_otk', 'u_tmd'],
-            comments: []
+            image: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=900&q=80',
+            ts: hrs(16), likes: ['u_me', 'u_otk', 'u_tmd', 'u_ocs'],
+            comments: [
+              { id: 'c_5c', authorId: 'u_otk', text: 'Có kèo hải sản em góp một phần nha anh Triết.' },
+              { id: 'c_5d', authorId: 'u_tmd', text: 'Để bác mang thêm nồi lẩu gà lá é qua cho vui.' }
+            ]
           },
           {
             id: 'p_6', authorId: 'u_ovn', tag: 'Tâm trạng',
             text: 'Khóa luận năm cuối đúng là cơn ác mộng... Có ai cho em xin chút động lực đi ạ 😵‍💫',
-            ts: hrs(19), likes: ['u_me', 'u_omt'],
-            comments: []
+            music: { title: 'Đi Về Nhà (Lofi)', artist: 'Playlist tập trung', url: '' },
+            ts: hrs(19), likes: ['u_me', 'u_omt', 'u_otk'],
+            comments: [
+              { id: 'c_6a', authorId: 'u_omt', text: 'Cố lên em, làm xong cuối tuần qua nhà anh ăn tân gia xả stress.' }
+            ]
           }
         ]
       };
@@ -497,7 +522,7 @@
     function renderAvatarHtml(id, sizeCls = 'w-10 h-10', textCls = 'text-sm') {
       if (state.groups[id]) {
         const g = state.groups[id];
-        return `<div class="${sizeCls} rounded-xl flex items-center justify-center text-white font-bold ${textCls} shrink-0 shadow-sm" style="background:${g.color}">${escapeHtml(g.initials)}</div>`;
+        return `<div class="relative ${sizeCls} rounded-xl flex items-center justify-center text-white font-bold ${textCls} shrink-0 shadow-sm ring-2 ring-[#07C160]/25" style="background:${g.color}">${escapeHtml(g.initials)}<span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[#2E2E2E] text-white text-[8px] flex items-center justify-center border border-white" title="Nhóm chat"><i class="fa-solid fa-users"></i></span></div>`;
       }
       const c = state.characters[id] || { initials: '?', avatarColor: '#999' };
       if (c.avatarImg) {
@@ -591,17 +616,26 @@
         return mb - ma;
       });
       const filtered = convIds.filter(id => {
+        if (state.chatFilter === 'direct' && isGroup(id)) return false;
+        if (state.chatFilter === 'group' && !isGroup(id)) return false;
         const name = isGroup(id) ? state.groups[id].name : getDisplayName(id);
         return name.toLowerCase().includes(q);
       });
 
       sb.innerHTML = `
-        <div class="p-3 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center gap-2 shrink-0">
-          <div class="relative flex-1">
-            <i class="fa-solid fa-magnifying-glass text-xs text-[#999] absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input type="text" placeholder="Tìm kiếm..." value="${escapeHtml(state.searchQuery || '')}" oninput="state.searchQuery=this.value; renderSidebar();" class="w-full bg-white border border-[#E5E5E5] rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-[#07C160]" />
+        <div class="p-3 bg-[#F7F7F7] border-b border-[#E5E5E5] space-y-2 shrink-0">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass text-xs text-[#999] absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" placeholder="Tìm kiếm..." value="${escapeHtml(state.searchQuery || '')}" oninput="state.searchQuery=this.value; renderSidebar();" class="w-full bg-white border border-[#E5E5E5] rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-[#07C160]" />
+            </div>
+            <button onclick="openCoverModal()" title="Đổi ảnh bìa Moments" class="w-8 h-8 rounded-xl bg-white border border-[#E5E5E5] text-[#555] hover:text-[#07C160] flex items-center justify-center text-xs"><i class="fa-regular fa-image"></i></button>
           </div>
-          <button onclick="openCoverModal()" title="Đổi ảnh bìa Moments" class="w-8 h-8 rounded-xl bg-white border border-[#E5E5E5] text-[#555] hover:text-[#07C160] flex items-center justify-center text-xs"><i class="fa-regular fa-image"></i></button>
+          <div class="flex items-center gap-1.5 text-[11px]">
+            ${[['all','Tất cả'],['direct','Cá nhân'],['group','Nhóm']].map(([k,label]) => `
+              <button onclick="state.chatFilter='${k}'; renderSidebar();" class="px-2.5 py-1 rounded-full font-medium transition ${state.chatFilter===k ? 'bg-[#07C160] text-white' : 'bg-white border border-[#E5E5E5] text-[#666] hover:bg-[#EFEFEF]'}">${label}</button>
+            `).join('')}
+          </div>
         </div>
         <div class="flex-1 overflow-y-auto divide-y divide-[#F2F2F2]">
           ${filtered.map(id => {
@@ -609,6 +643,9 @@
             const last = state.messages[id]?.slice(-1)[0];
             const unread = state.unread[id] || 0;
             const title = isGroup(id) ? state.groups[id].name : getDisplayName(id);
+            const tagBadge = isGroup(id)
+              ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-[#E8F7EE] text-[#07C160] font-semibold shrink-0">Nhóm</span>`
+              : '';
             const preview = typingMap[id]
               ? `<span class="text-[#07C160] font-medium">Đang gõ...</span>`
               : (last ? (isGroup(id) ? `${getDisplayName(last.senderId).split(' ').pop()}: ${last.text}` : last.text) : 'Chưa có tin nhắn');
@@ -620,7 +657,10 @@
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-[14px] font-semibold text-[#191919] truncate">${escapeHtml(title)}</span>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-[14px] font-semibold text-[#191919] truncate">${escapeHtml(title)}</span>
+                      ${tagBadge}
+                    </div>
                     <span class="text-[10px] text-[#999] shrink-0">${last ? formatTime(last.ts) : ''}</span>
                   </div>
                   <div class="text-xs text-[#777] truncate mt-0.5">${typingMap[id] ? preview : escapeHtml(preview)}</div>
@@ -711,9 +751,27 @@
 
     function renderMessageBubble(convId, m) {
       const isMe = m.senderId === PRIMARY_USER_ID;
+      if (m.recalled) {
+        return `
+          <div class="flex justify-center my-1 fade-in">
+            <span class="text-[11px] text-[#999] bg-black/5 px-3 py-1 rounded-full italic">${isMe ? 'Bạn' : escapeHtml(getDisplayName(m.senderId))} đã thu hồi một tin nhắn</span>
+          </div>
+        `;
+      }
       const quoteHtml = m.replyTo ? `
         <div class="mb-1 px-2.5 py-1 rounded-lg border-l-2 border-[#07C160]/60 bg-black/5 text-[11px] text-[#666] max-w-[82%] truncate">
           <span class="font-semibold">${escapeHtml(getDisplayName(m.replyTo.senderId))}:</span> ${escapeHtml(m.replyTo.text)}
+        </div>
+      ` : '';
+      const reactionCounts = {};
+      Object.values(m.reactions || {}).forEach(em => { reactionCounts[em] = (reactionCounts[em] || 0) + 1; });
+      const reactionsHtml = Object.keys(reactionCounts).length ? `
+        <div class="flex flex-wrap gap-1 mt-1 ${isMe ? 'justify-end' : 'justify-start'}">
+          ${Object.entries(reactionCounts).map(([em, cnt]) => `
+            <button onclick="toggleReaction('${convId}', '${m.id}', '${em}')" class="px-1.5 py-0.5 rounded-full bg-white border border-[#E5E5E5] shadow-sm text-[11px] flex items-center gap-0.5 hover:border-[#07C160]">
+              <span>${em}</span>${cnt > 1 ? `<span class="text-[10px] text-[#666]">${cnt}</span>` : ''}
+            </button>
+          `).join('')}
         </div>
       ` : '';
       return `
@@ -722,14 +780,40 @@
           <div class="flex flex-col min-w-0 flex-1 ${isMe ? 'items-end' : 'items-start'}">
             ${isGroup(convId) && !isMe ? `<span class="text-[11px] text-[#888] mb-0.5 ml-1">${escapeHtml(getDisplayName(m.senderId))}</span>` : ''}
             ${quoteHtml}
-            <div class="flex items-end gap-1.5 ${isMe ? 'flex-row-reverse' : ''} max-w-[85%] md:max-w-[72%]">
+            <div class="flex items-center gap-1.5 ${isMe ? 'flex-row-reverse' : ''} max-w-[85%] md:max-w-[72%]">
               <div class="${isMe ? 'bubble-me' : 'bubble-other'} rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed shadow-sm whitespace-pre-wrap break-words">${formatMessageText(m.text)}</div>
-              <button onclick='setReplyTo(${JSON.stringify({ id: m.id, senderId: m.senderId, text: (m.text || "").slice(0, 80) })})' title="Trả lời" class="opacity-0 group-hover:opacity-100 text-[#999] hover:text-[#07C160] text-xs p-1 transition"><i class="fa-solid fa-reply"></i></button>
+              <div class="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 bg-white border border-[#E5E5E5] rounded-full px-1.5 py-0.5 shadow-sm transition shrink-0">
+                ${['❤️','👍','😂'].map(em => `<button onclick="toggleReaction('${convId}', '${m.id}', '${em}')" title="Thả ${em}" class="hover:scale-125 transition text-[11px] px-0.5">${em}</button>`).join('')}
+                <button onclick='setReplyTo(${JSON.stringify({ id: m.id, senderId: m.senderId, text: (m.text || "").slice(0, 80) })})' title="Trả lời" class="text-[#777] hover:text-[#07C160] text-[11px] px-1"><i class="fa-solid fa-reply"></i></button>
+                ${isMe ? `<button onclick="recallMessage('${convId}', '${m.id}')" title="Thu hồi" class="text-[#777] hover:text-[#FA5151] text-[11px] px-1"><i class="fa-solid fa-rotate-left"></i></button>` : ''}
+              </div>
             </div>
+            ${reactionsHtml}
             <span class="text-[10px] text-[#999] mt-0.5 mx-1">${formatTime(m.ts)}</span>
           </div>
         </div>
       `;
+    }
+
+    function toggleReaction(convId, msgId, emoji) {
+      const m = (state.messages[convId] || []).find(x => x.id === msgId);
+      if (!m) return;
+      if (!m.reactions) m.reactions = {};
+      if (m.reactions[PRIMARY_USER_ID] === emoji) delete m.reactions[PRIMARY_USER_ID];
+      else m.reactions[PRIMARY_USER_ID] = emoji;
+      saveState();
+      renderMain();
+    }
+
+    function recallMessage(convId, msgId) {
+      const m = (state.messages[convId] || []).find(x => x.id === msgId);
+      if (!m || m.senderId !== PRIMARY_USER_ID) return;
+      m.recalled = true;
+      m.text = '';
+      saveState();
+      renderSidebar();
+      renderMain();
+      showToast('Đã thu hồi tin nhắn.', 'info');
     }
 
     function setReplyTo(info) {
@@ -890,11 +974,21 @@
 
     function generateOfflineReply(senderId, userText) {
       const s = state.characters[senderId];
+      const lower = (userText || '').toLowerCase();
+      if (lower.includes('đang làm') || lower.includes('chưa xong') || lower.includes('bận')) {
+        if (senderId === 'u_ct') return 'Ừ, cứ làm từ từ.|||Xong rồi gửi tôi là được, đừng cuống.';
+        if (senderId === 'u_byh') return 'Cố gắng đẩy nhanh giúp anh nhé|||sắp tới giờ họp rồi.';
+        return 'Ừa cố lên nha, xong thì nhắn mình nhé!';
+      }
+      if (lower.includes('ăn rồi') || lower.includes('đã ăn')) {
+        if (senderId === 'u_ct') return 'Ừ, tốt rồi.|||Tập trung làm việc đi.';
+        return 'Ngon quá rồi, có sức chiến tiếp nha!';
+      }
       const bank = {
         u_ct: [
-          'Ừ, tôi xem rồi.|||Xong sớm thì nghỉ ngơi đi, đừng ôm việc nữa.',
-          'Được, phần log đó để tôi rà nốt cho.',
-          'Chú ý giờ giấc chút.|||Mấy nay cậu làm khuya nhiều đấy.'
+          'Được, tôi nắm rồi.',
+          'Chú ý giờ giấc chút.|||Mấy nay cậu làm khuya nhiều đấy.',
+          'Cần gì thì cứ báo tôi.'
         ],
         u_byh: [
           'Em gửi anh sớm đi|||bên vận hành đang chờ chốt gấp.',
@@ -937,20 +1031,14 @@
     }
 
     async function callGeminiAPI(convId, senderId, userLastText) {
-      const apiKey = (state.apiKey || '').trim().replace(/\s+/g, '');
       const sender = state.characters[senderId];
-      if (!apiKey) {
-        return generateOfflineReply(senderId, userLastText);
-      }
-
       const d = new Date();
       const hour = d.getHours();
       const timeContext = `${hour}h${String(d.getMinutes()).padStart(2,'0')} ngày ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
       const groupRule = isGroup(convId) ? `\nBối cảnh nhóm: ${state.groups[convId].name} (${state.groups[convId].topic}). Quy tắc: ${state.groups[convId].rule}.` : '';
-      const myRecent = (state.messages[convId] || []).filter(m => m.senderId === sender.id && m.text).slice(-8).map(m => `- ${m.text}`).join('\n');
-      const history = (state.messages[convId] || []).slice(-12).map(m => `${getDisplayName(m.senderId)}: ${m.text}`).join('\n');
+      const myRecent = (state.messages[convId] || []).filter(m => m.senderId === sender.id && m.text).slice(-6).map(m => `- ${m.text}`).join('\n');
       const lateNightHint = (hour >= 22 || hour < 5)
-        ? '\nLưu ý thời gian: Đang là đêm muộn/rạng sáng. Nếu Ôn Tĩnh Âm đã về hoặc đang ở nhà rồi thì TUYỆT ĐỐI không hỏi "sao chưa về?" hay "còn ở công ty không?".'
+        ? '\nLưu ý thời gian: Đang là đêm muộn/rạng sáng. Tuyệt đối không hỏi "sao chưa về?" nếu Âm đã ở nhà.'
         : '';
 
       const systemText = `Bạn đang nhập vai ${sender.name} (${sender.role}) nhắn tin WeChat với Ôn Tĩnh Âm.
@@ -960,44 +1048,103 @@ Phong cách nói: ${sender.style || 'Tự nhiên, ngắn gọn'}.
 Giới hạn: ${sender.boundary || 'Giữ đúng vai'}.
 Ký ức/ngữ cảnh: ${sender.memory_hook || sender.note}.${groupRule}
 
-QUY TẮC CHỐNG LẶP CẤU TRÚC (BẮT BUỘC):
-Các câu bạn vừa nói gần đây (TUYỆT ĐỐI không lặp lại ý, cấu trúc câu hay từ mở đầu giống dưới đây):
+CHỐNG LẶP CẤU TRÚC:
+Các câu bạn vừa nói (TUYỆT ĐỐI không lặp lại ý, cấu trúc hay từ mở đầu giống dưới đây):
 ${myRecent || '(chưa có)'}
 
-QUY TẮC NHẮN TIN TỰ NHIÊN:
-- Trả lời thẳng vào đúng câu Ôn Tĩnh Âm vừa nhắn, có EQ cao và thay đổi cấu trúc câu linh hoạt.
-- KHÔNG nhắn 1 cục dài dòng. Nếu có từ 2 ý ngắn trở lên, hãy ngăn cách bằng ký hiệu ||| (tối đa 2-3 bong bóng tin ngắn, mỗi bong bóng chỉ 1 câu tự nhiên).
+QUY TẮC:
+- Trả lời thẳng vào đúng câu Ôn Tĩnh Âm vừa nhắn, tự nhiên, có EQ cao.
+- Có thể trả lời bất đối xứng (ngắn gọn, lửng, hoặc 2 bong bóng tin nhắn ngắn ngăn cách bằng |||).
 - Không ghi tiền tố tên mình ở đầu câu.`;
 
-      const userPrompt = `Lịch sử gần đây:\n${history}\n\nTin nhắn mới của Ôn Tĩnh Âm cần trả lời ngay: "${userLastText}"`;
-      const models = [...new Set([state.model || 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'])];
+      const recentMsgs = (state.messages[convId] || []).filter(m => !m.recalled).slice(-10).map(m => ({
+        role: m.senderId === sender.id ? 'assistant' : 'user',
+        content: m.senderId === PRIMARY_USER_ID ? m.text : `${getDisplayName(m.senderId)}: ${m.text}`
+      }));
+      const openaiMessages = [{ role: 'system', content: systemText }, ...recentMsgs];
 
-      for (const m of models) {
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: systemText + '\n\n' + userPrompt }] }],
-              generationConfig: { temperature: 0.95, topP: 0.95, maxOutputTokens: 200 }
-            })
-          });
-          if (res.status === 404 || res.status === 429 || res.status === 503) {
-            continue;
+      // Chuỗi dự phòng nối tiếp (Fallback Chain): OpenRouter -> Groq -> Gemini -> Offline
+      const orKey = (state.openrouterApiKey || '').trim().replace(/\s+/g, '');
+      const groqKey = (state.groqApiKey || '').trim().replace(/\s+/g, '');
+      const apiKey = (state.apiKey || '').trim().replace(/\s+/g, '');
+
+      const chain = [
+        ...(state.aiProvider === 'openrouter' ? ['openrouter', 'groq', 'gemini']
+          : state.aiProvider === 'groq' ? ['groq', 'openrouter', 'gemini']
+          : ['gemini', 'groq', 'openrouter'])
+      ];
+
+      for (const provider of chain) {
+        if (provider === 'groq' && groqKey) {
+          try {
+            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${groqKey}` },
+              body: JSON.stringify({
+                model: 'llama-3.3-70b-versatile',
+                messages: openaiMessages,
+                temperature: 0.9,
+                frequency_penalty: 0.6,
+                presence_penalty: 0.5,
+                max_tokens: 180
+              })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const out = data?.choices?.[0]?.message?.content?.trim();
+              if (out) return out.replace(/^[^:]{1,25}:\s*/, '');
+            }
+          } catch (err) { console.warn('Groq fallback:', err.message); }
+        }
+        if (provider === 'openrouter' && orKey) {
+          try {
+            const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${orKey}` },
+              body: JSON.stringify({
+                model: state.openrouterModel || 'deepseek/deepseek-chat-v3-0324:free',
+                messages: openaiMessages,
+                temperature: 0.9,
+                frequency_penalty: 0.6,
+                presence_penalty: 0.5,
+                max_tokens: 180
+              })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const out = data?.choices?.[0]?.message?.content?.trim();
+              if (out) return out.replace(/^[^:]{1,25}:\s*/, '');
+            }
+          } catch (err) { console.warn('OpenRouter fallback:', err.message); }
+        }
+        if (provider === 'gemini' && apiKey) {
+          const userPrompt = `Lịch sử gần đây:\n${recentMsgs.map(x => `${x.role}: ${x.content}`).join('\n')}\n\nTin nhắn mới của Ôn Tĩnh Âm: "${userLastText}"`;
+          const models = [...new Set([state.model || 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'])];
+          for (const m of models) {
+            try {
+              const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
+              const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ role: 'user', parts: [{ text: systemText + '\n\n' + userPrompt }] }],
+                  generationConfig: { temperature: 0.95, topP: 0.95, maxOutputTokens: 200 }
+                })
+              });
+              if (res.status === 404 || res.status === 429 || res.status === 503) continue;
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              const data = await res.json();
+              const out = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+              if (out) return out.replace(/^[^:]{1,25}:\s*/, '');
+            } catch (err) { console.warn('Gemini fallback:', m, err.message); }
           }
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(`HTTP ${res.status}: ${errData?.error?.message || ''}`);
-          }
-          const data = await res.json();
-          const out = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (out) return out.replace(/^[^:]{1,25}:\s*/, '');
-        } catch (err) {
-          console.warn('Gemini fallback:', m, err.message);
         }
       }
-      showToast('API Gemini đang quá tải hoặc lỗi — tạm dùng phản xạ offline.', 'error');
+      if (!orKey && !groqKey && !apiKey) {
+        showToast('Chưa gắn API Key nào — đang dùng phản xạ Offline tối giản.', 'info');
+      } else {
+        showToast('Các API AI đều đang bận — tạm dùng phản xạ tối giản.', 'error');
+      }
       return generateOfflineReply(senderId, userLastText);
     }
 
@@ -1482,13 +1629,26 @@ QUY TẮC NHẮN TIN TỰ NHIÊN:
         </header>
         <div class="flex-1 overflow-y-auto p-4 max-w-lg mx-auto w-full space-y-3.5 pb-10">
           <div class="bg-white rounded-2xl p-4 border border-[#E5E5E5] space-y-3">
-            <h3 class="text-sm font-bold"><i class="fa-solid fa-key text-[#F59E0B] mr-1.5"></i> Gemini API Key</h3>
-            <p class="text-xs text-[#666]">Nhập khóa API để nhân vật phản hồi bằng AI thông minh. Nếu model nào quá tải (503/429), hệ thống tự động đổi sang model dự phòng.</p>
-            <input id="api-key-input" type="password" value="${escapeHtml(state.apiKey || '')}" placeholder="AIzaSy..." class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#07C160]" />
-            <select id="api-model-select" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none">
-              ${['gemini-2.5-flash','gemini-2.0-flash','gemini-2.0-flash-lite','gemini-1.5-flash'].map(m => `<option value="${m}" ${state.model===m?'selected':''}>${m}</option>`).join('')}
-            </select>
-            <button onclick="saveApiSettings()" class="w-full py-2.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-semibold">Lưu</button>
+            <h3 class="text-sm font-bold"><i class="fa-solid fa-robot text-[#07C160] mr-1.5"></i> Kết hợp nhiều AI (Fallback Chain)</h3>
+            <p class="text-xs text-[#666]">Bạn có thể dán <b>cả 3 key</b> cùng lúc. AI chính gặp lỗi 429/503 sẽ tự động nhảy sang AI dự phòng tiếp theo.</p>
+            <div>
+              <label class="block text-[11px] font-semibold text-[#555] mb-1">Thứ tự ưu tiên (AI chính)</label>
+              <select id="ai-provider-select" onchange="state.aiProvider=this.value; saveState();" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm focus:outline-none">
+                <option value="openrouter" ${state.aiProvider==='openrouter'?'selected':''}>1. OpenRouter (DeepSeek / Llama Free) → Groq → Gemini</option>
+                <option value="groq" ${state.aiProvider==='groq'?'selected':''}>1. Groq (Llama 3.3 70B Free) → OpenRouter → Gemini</option>
+                <option value="gemini" ${state.aiProvider==='gemini'?'selected':''}>1. Google Gemini → Groq → OpenRouter</option>
+              </select>
+            </div>
+            <div class="space-y-2 pt-1">
+              <input id="groq-key-input" type="password" value="${escapeHtml(state.groqApiKey || '')}" placeholder="Groq API Key (gsk_... free tại console.groq.com)" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#07C160]" />
+              <input id="or-key-input" type="password" value="${escapeHtml(state.openrouterApiKey || '')}" placeholder="OpenRouter API Key (sk-or-v1-... free tại openrouter.ai)" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#07C160]" />
+              <input id="or-model-input" type="text" value="${escapeHtml(state.openrouterModel || 'deepseek/deepseek-chat-v3-0324:free')}" placeholder="Model OpenRouter" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-[11px] text-[#666] focus:outline-none" />
+              <input id="api-key-input" type="password" value="${escapeHtml(state.apiKey || '')}" placeholder="Google Gemini API Key (AIzaSy...)" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#07C160]" />
+              <select id="api-model-select" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-xs focus:outline-none">
+                ${['gemini-2.5-flash','gemini-2.0-flash','gemini-2.0-flash-lite','gemini-1.5-flash'].map(m => `<option value="${m}" ${state.model===m?'selected':''}>${m}</option>`).join('')}
+              </select>
+            </div>
+            <button onclick="saveApiSettings()" class="w-full py-2.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-semibold">Lưu cấu hình Multi-AI</button>
           </div>
 
           <div class="bg-white rounded-2xl p-4 border border-[#E5E5E5] space-y-2">
@@ -1511,10 +1671,20 @@ QUY TẮC NHẮN TIN TỰ NHIÊN:
     }
 
     function saveApiSettings() {
-      state.apiKey = (document.getElementById('api-key-input')?.value || '').trim().replace(/\s+/g, '');
-      state.model = document.getElementById('api-model-select')?.value || 'gemini-2.5-flash';
+      const prov = document.getElementById('ai-provider-select')?.value;
+      if (prov) state.aiProvider = prov;
+      const gKey = document.getElementById('groq-key-input')?.value;
+      if (gKey !== undefined) state.groqApiKey = gKey.trim().replace(/\s+/g, '');
+      const oKey = document.getElementById('or-key-input')?.value;
+      if (oKey !== undefined) state.openrouterApiKey = oKey.trim().replace(/\s+/g, '');
+      const oModel = document.getElementById('or-model-input')?.value;
+      if (oModel !== undefined) state.openrouterModel = oModel.trim();
+      const gemKey = document.getElementById('api-key-input')?.value;
+      if (gemKey !== undefined) state.apiKey = gemKey.trim().replace(/\s+/g, '');
+      const gemModel = document.getElementById('api-model-select')?.value;
+      if (gemModel) state.model = gemModel;
       saveState();
-      showToast('Đã lưu cài đặt Gemini API!', 'success');
+      showToast('Đã lưu cài đặt AI!', 'success');
     }
 
     function renderAll() {
