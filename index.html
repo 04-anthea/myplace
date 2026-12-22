@@ -1494,17 +1494,13 @@ Mối quan hệ với Ôn Tĩnh Âm: ${sender.relationship}.
 Sắc thái: ${sender.vibe}.
 Xưng hô bắt buộc: ${sender.pronouns}.
 Ghi chú nhân vật: ${sender.note}.${groupRule}
+Yêu cầu: Đọc kỹ cảm xúc/ngữ cảnh ẩn sau tin nhắn để phản hồi tinh tế (EQ cao), tự nhiên như người thật, 1-3 câu ngắn gọn kiểu chat, không lặp lại máy móc, không thêm tiền tố tên mình ở đầu câu.`;
 
-Quy tắc bắt buộc để trò chuyện tự nhiên như người thật:
-- Bám sát TRỰC TIẾP vào ý Ôn Tĩnh Âm vừa nhắn và lịch sử ngay trước đó; tuyệt đối KHÔNG dùng lại các câu mẫu cũ hay nói chung chung.
-- Thể hiện EQ tinh tế: đọc được tâm trạng ẩn sau lời nhắn (mệt, dỗi, né tránh, trêu đùa, bận rộn, thả thính) và đáp lại linh hoạt, đa dạng.
-- Nhắn 1–3 câu ngắn gọn kiểu chat tiếng Việt đời thường. Không thêm tiền tố tên nhân vật ở đầu câu.`;
+      const userPrompt = `Lịch sử trò chuyện gần đây:\n${history || '(chưa có)'}\n\nTin nhắn mới nhất của Ôn Tĩnh Âm: "${userLastText}"\n\nHãy trả lời đúng vai ${sender.name}:`;
 
-      const userPrompt = `Lịch sử trò chuyện gần đây:\n${history}\n\nÔn Tĩnh Âm vừa nhắn: "${userLastText}"\nHãy nhập vai ${sender.name} trả lời ngay:`;
-
-      const apiKey = state.apiKey.trim();
+      const apiKey = (state.apiKey || '').replace(/\s+/g, '');
       const primaryModel = state.modelName || 'gemini-2.5-flash';
-      let candidates = [primaryModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash', 'gemini-1.5-flash-latest']
+      let candidates = [primaryModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash']
         .filter((v, i, a) => a.indexOf(v) === i);
 
       // Auto-discover available models for this API key if needed
@@ -1514,7 +1510,8 @@ Quy tắc bắt buộc để trò chuyện tự nhiên như người thật:
           const listData = await listRes.json();
           const available = (listData.models || [])
             .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-            .map(m => m.name.replace(/^models\//, ''));
+            .map(m => m.name.replace(/^models\//, ''))
+            .filter(n => n.startsWith('gemini-') && !n.includes('embedding') && !n.includes('imagen') && !n.includes('tts'));
           const preferred = available.filter(n => n.includes('flash')).concat(available.filter(n => !n.includes('flash')));
           if (preferred.length) {
             candidates = [primaryModel, ...preferred].filter((v, i, a) => a.indexOf(v) === i && available.includes(v));
@@ -1531,9 +1528,8 @@ Quy tắc bắt buộc để trò chuyện tự nhiên như người thật:
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemText }] },
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: { temperature: 0.95, topP: 0.95, maxOutputTokens: 250 }
+            contents: [{ role: 'user', parts: [{ text: `${systemText}\n\n---\n${userPrompt}` }] }],
+            generationConfig: { temperature: 0.9, topP: 0.95, maxOutputTokens: 260 }
           })
         });
 
@@ -1545,7 +1541,14 @@ Quy tắc bắt buộc để trò chuyện tự nhiên như người thật:
           lastErr = new Error('HTTP 404');
           continue;
         }
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) {
+          let errDetail = 'HTTP ' + res.status;
+          try {
+            const errJson = await res.json();
+            if (errJson?.error?.message) errDetail += ': ' + errJson.error.message.slice(0, 80);
+          } catch (_) {}
+          throw new Error(errDetail);
+        }
         const data = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!text) throw new Error('Empty response');
