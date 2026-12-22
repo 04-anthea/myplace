@@ -163,11 +163,11 @@
           u_byh: {
             id: 'u_byh', name: 'Bành Dịch Hàn', nickname: '', role: 'Phó phòng vận hành',
             bio: 'SLA là số 1. Đừng rep chậm.',
-            relationship: 'Căng thẳng / né tránh', vibe: 'Quấy rối ngoài giờ', pronouns: 'anh – em',
-            style: 'Dồn dập, hay hỏi vặn, dễ vượt ranh giới riêng tư khi nhắn ngoài giờ.',
-            boundary: 'Không xin lỗi thẳng, hay biện minh bằng lý do công việc.',
-            memory_hook: 'Đang ép chốt danh sách trực ca SLA tối nay và log chứng khoán.',
-            note: 'Hay thúc rep sát giờ và nhắn tin hỏi chuyện riêng tư.',
+            relationship: 'Căng thẳng / né tránh', vibe: 'Quấy rối ngoài giờ / Thao túng ngầm', pronouns: 'anh – em',
+            style: 'Dồn dập, vượt ranh giới riêng tư khi nhắn ngoài giờ; hay úp mở hứa hẹn nâng đỡ vị trí, giảm KPI hoặc bảo kê báo cáo để đổi lấy việc đi ăn/gặp riêng buổi tối.',
+            boundary: 'Không xin lỗi thẳng, luôn ngụy trang sự quấy rối bằng lý do công việc hoặc "anh muốn tạo điều kiện cho em".',
+            memory_hook: 'Đang ép chốt danh sách trực ca SLA tối nay và muốn rủ Ôn Tĩnh Âm đi ăn riêng để "bàn chuyện đề bạt".',
+            note: 'Hay thúc rep sát giờ, nhắn tin quấy rối ngoài giờ và ngỏ lời nâng đỡ người dùng bằng các phương thức xấu/không minh bạch.',
             avatarColor: '#EF4444', initials: 'BH', avatarImg: ''
           },
           u_tgh: {
@@ -991,7 +991,7 @@
       const lower = (userText || '').toLowerCase();
       if (lower.includes('đang làm') || lower.includes('chưa xong') || lower.includes('bận')) {
         if (senderId === 'u_ct') return 'Ừ, cứ làm từ từ.|||Xong rồi gửi tôi là được, đừng cuống.';
-        if (senderId === 'u_byh') return 'Cố gắng đẩy nhanh giúp anh nhé|||sắp tới giờ họp rồi.';
+        if (senderId === 'u_byh') return 'Cứ làm đi, tối nay rảnh anh dẫn đi ăn rồi bàn cách gỡ bớt KPI cho em.|||Đừng ngại, với anh em không phải cực thế đâu.';
         return 'Ừa cố lên nha, xong thì nhắn mình nhé!';
       }
       if (lower.includes('ăn rồi') || lower.includes('đã ăn')) {
@@ -1005,9 +1005,10 @@
           'Cần gì thì cứ báo tôi.'
         ],
         u_byh: [
-          'Em gửi anh sớm đi|||bên vận hành đang chờ chốt gấp.',
-          'Sao rep chậm thế? Đang bận gì à?',
-          'Ok anh ghi nhận|||tối nay nhớ theo dõi ca trực nha.'
+          'Em gửi anh sớm đi, chuyện số liệu lệch để anh ém bớt cho.|||Đổi lại tối nay em đi uống với anh một ly nhé?',
+          'Sao rep chậm thế? Đang bận gì à?|||Anh đang tính đẩy em lên vị trí tốt hơn đấy, đừng lạnh nhạt thế.',
+          'Chuyện đề xuất tăng bậc của em anh ký một chữ là xong.|||Tối nay gặp riêng anh bàn chút, đừng để bên Cố Trạch biết.',
+          'Em cứ làm khó anh làm gì, chịu khó nghe lời anh thì làm ở đây nhẹ nhàng hơn nhiều.'
         ],
         u_tgh: [
           'Trời ơi nghe căng vậy bà 😭|||có cần tui phụ gì không?',
@@ -1041,7 +1042,12 @@
         ]
       };
       const list = bank[senderId] || [`${s?.name || 'Mình'} nhận được rồi nhé!`, 'Ừm, cứ làm theo nhịp của cậu đi.'];
-      return list[Math.floor(Math.random() * list.length)];
+      // Lọc bỏ các câu nhân vật vừa nói để tránh lặp lại liên tiếp
+      const convMsgs = state.messages[state.activeConvId] || [];
+      const recentTexts = convMsgs.filter(m => m.senderId === senderId).slice(-6).map(m => m.text);
+      const fresh = list.filter(item => !recentTexts.some(rt => item.includes(rt)));
+      const pool = fresh.length ? fresh : list;
+      return pool[Math.floor(Math.random() * pool.length)];
     }
 
     async function callGeminiAPI(convId, senderId, userLastText) {
@@ -1108,18 +1114,20 @@ QUY TẮC:
                 temperature: 0.9,
                 frequency_penalty: 0.6,
                 presence_penalty: 0.5,
-                max_tokens: 180
+                max_tokens: 300
               })
             });
             let res = await callGroq(gModel);
-            // Tự động dò model Groq đang hoạt động nếu bị 404
+            // Tự động dò model chat Groq đang hoạt động nếu bị 404
             if (res.status === 404) {
               const listRes = await fetch('https://api.groq.com/openai/v1/models', {
                 headers: { 'Authorization': `Bearer ${groqKey}` }
               });
               if (listRes.ok) {
                 const listData = await listRes.json();
-                const liveModel = (listData.data || []).find(x => !/whisper|guard|tts|audio/i.test(x.id))?.id;
+                const liveModel = (listData.data || []).find(x =>
+                  /llama|mixtral|gemma|qwen/i.test(x.id) && !/whisper|guard|tts|audio|vision/i.test(x.id)
+                )?.id;
                 if (liveModel && liveModel !== gModel) {
                   gModel = liveModel;
                   state.groqModel = gModel;
@@ -1130,7 +1138,7 @@ QUY TẮC:
             }
             if (res.ok) {
               const data = await res.json();
-              const out = data?.choices?.[0]?.message?.content?.trim();
+              const out = (data?.choices?.[0]?.message?.content || data?.choices?.[0]?.message?.reasoning_content || '').trim();
               if (out) return out.replace(/^[^:]{1,25}:\s*/, '');
               errorReports.push('Groq: empty');
             } else {
@@ -1155,16 +1163,23 @@ QUY TẮC:
                 temperature: 0.9,
                 frequency_penalty: 0.6,
                 presence_penalty: 0.5,
-                max_tokens: 180
+                max_tokens: 300
               })
             });
             let res = await callOR(oModel);
-            // Tự động thử các model free phổ biến trên OpenRouter nếu bị 404
+            // Tự động lấy danh sách model :free đang sống trên OpenRouter nếu bị 404
             if (res.status === 404) {
-              const fallbackOR = ['meta-llama/llama-3.3-70b-instruct:free', 'google/gemma-3-27b-it:free', 'qwen/qwen-2.5-72b-instruct:free', 'deepseek/deepseek-r1-0528:free'];
-              for (const fm of fallbackOR) {
-                res = await callOR(fm);
-                if (res.ok) { state.openrouterModel = fm; saveState(); break; }
+              const listRes = await fetch('https://openrouter.ai/api/v1/models');
+              if (listRes.ok) {
+                const listData = await listRes.json();
+                const freeModels = (listData.data || [])
+                  .filter(x => String(x.id).endsWith(':free'))
+                  .map(x => x.id)
+                  .slice(0, 4);
+                for (const fm of freeModels) {
+                  res = await callOR(fm);
+                  if (res.ok) { state.openrouterModel = fm; saveState(); break; }
+                }
               }
             }
             if (res.ok) {
@@ -1185,13 +1200,17 @@ QUY TẮC:
         if (provider === 'gemini' && apiKey) {
           const userPrompt = `Lịch sử gần đây:\n${recentMsgs.map(x => `${x.role}: ${x.content}`).join('\n')}\n\nTin nhắn mới của Ôn Tĩnh Âm: "${userLastText}"`;
           let models = [...new Set([state.model || 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'])];
-          // Tự động hỏi Google danh sách model thật sự được phép dùng cho API Key này
+          // Tự động hỏi Google danh sách model chat text thật sự được phép dùng cho API Key này
           try {
             const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
             if (listRes.ok) {
               const listData = await listRes.json();
               const liveGemini = (listData.models || [])
-                .filter(x => (x.supportedGenerationMethods || []).includes('generateContent') && /gemini/i.test(x.name))
+                .filter(x =>
+                  (x.supportedGenerationMethods || []).includes('generateContent') &&
+                  /gemini/i.test(x.name) &&
+                  !/embedding|imagen|tts|audio|aqa|vision/i.test(x.name)
+                )
                 .map(x => x.name.replace(/^models\//, ''));
               if (liveGemini.length) models = [...new Set([...liveGemini, ...models])];
             }
