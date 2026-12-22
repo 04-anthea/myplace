@@ -124,6 +124,7 @@
         model: 'gemini-2.5-flash',
         aiProvider: 'gemini', // 'gemini' | 'groq' | 'openrouter'
         groqApiKey: '',
+        groqModel: 'llama-3.3-70b-versatile',
         openrouterApiKey: '',
         openrouterModel: 'deepseek/deepseek-chat-v3-0324:free',
         chatFilter: 'all', // 'all' | 'direct' | 'group'
@@ -469,13 +470,26 @@
 
     let state = loadState();
     let typingMap = {};
+    let providerCooldown = {}; // { groq: timestamp, openrouter: timestamp, gemini: timestamp }
+
+    function setProviderCooldown(provider, statusOrErr) {
+      // Chỉ giữ cooldown 60s với lỗi 429; lỗi mạng/timeout/tạm thời giảm còn 20s
+      const is429 = Number(statusOrErr) === 429 || String(statusOrErr).includes('429');
+      const ms = is429 ? 60000 : 20000;
+      providerCooldown[provider] = Date.now() + ms;
+    }
+
+    function isProviderInCooldown(provider) {
+      const until = providerCooldown[provider] || 0;
+      return Date.now() < until;
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return { ...defaultState(), ...parsed };
+          return Object.assign(defaultState(), parsed);
         }
       } catch (e) {}
       return defaultState();
@@ -1074,14 +1088,21 @@ QUY TẮC:
           : ['gemini', 'groq', 'openrouter'])
       ];
 
+      const errorReports = [];
+
       for (const provider of chain) {
+        if (isProviderInCooldown(provider)) {
+          const remain = Math.ceil((providerCooldown[provider] - Date.now()) / 1000);
+          errorReports.push(`${provider}: cooldown(${remain}s)`);
+          continue;
+        }
         if (provider === 'groq' && groqKey) {
           try {
             const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${groqKey}` },
               body: JSON.stringify({
-                model: 'llama-3.3-70b-versatile',
+                model: state.groqModel || 'llama-3.3-70b-versatile',
                 messages: openaiMessages,
                 temperature: 0.9,
                 frequency_penalty: 0.6,
@@ -1093,8 +1114,16 @@ QUY TẮC:
               const data = await res.json();
               const out = data?.choices?.[0]?.message?.content?.trim();
               if (out) return out.replace(/^[^:]{1,25}:\s*/, '');
+              errorReports.push('Groq: empty');
+            } else {
+              errorReports.push(`Groq: ${res.status}`);
+              if (res.status === 429 || res.status >= 500) setProviderCooldown('groq', res.status);
             }
-          } catch (err) { console.warn('Groq fallback:', err.message); }
+          } catch (err) {
+            errorReports.push('Groq: network/timeout');
+            setProviderCooldown('groq', 'network');
+            console.warn('Groq fallback:', err.message);
+          }
         }
         if (provider === 'openrouter' && orKey) {
           try {
@@ -1114,12 +1143,22 @@ QUY TẮC:
               const data = await res.json();
               const out = data?.choices?.[0]?.message?.content?.trim();
               if (out) return out.replace(/^[^:]{1,25}:\s*/, '');
+              errorReports.push('OpenRouter: empty');
+            } else {
+              errorReports.push(`OpenRouter: ${res.status}`);
+              if (res.status === 429 || res.status >= 500) setProviderCooldown('openrouter', res.status);
             }
-          } catch (err) { console.warn('OpenRouter fallback:', err.message); }
+          } catch (err) {
+            errorReports.push('OpenRouter: network/timeout');
+            setProviderCooldown('openrouter', 'network');
+            console.warn('OpenRouter fallback:', err.message);
+          }
         }
         if (provider === 'gemini' && apiKey) {
           const userPrompt = `Lịch sử gần đây:\n${recentMsgs.map(x => `${x.role}: ${x.content}`).join('\n')}\n\nTin nhắn mới của Ôn Tĩnh Âm: "${userLastText}"`;
           const models = [...new Set([state.model || 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'])];
+          let lastGeminiErr = '';
+          let gotGemini = false;
           for (const m of models) {
             try {
               const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1131,19 +1170,35 @@ QUY TẮC:
                   generationConfig: { temperature: 0.95, topP: 0.95, maxOutputTokens: 200 }
                 })
               });
-              if (res.status === 404 || res.status === 429 || res.status === 503) continue;
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              if (res.status === 404 || res.status === 429 || res.status === 503) {
+                lastGeminiErr = `${res.status}`;
+                if (res.status === 429) setProviderCooldown('gemini', 429);
+                continue;
+              }
+              if (!res.ok) {
+                lastGeminiErr = `${res.status}`;
+                if (res.status >= 500) setProviderCooldown('gemini', res.status);
+                break;
+              }
               const data = await res.json();
               const out = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-              if (out) return out.replace(/^[^:]{1,25}:\s*/, '');
-            } catch (err) { console.warn('Gemini fallback:', m, err.message); }
+              if (out) { gotGemini = true; return out.replace(/^[^:]{1,25}:\s*/, ''); }
+              lastGeminiErr = 'empty';
+            } catch (err) {
+              lastGeminiErr = 'network/timeout';
+              setProviderCooldown('gemini', 'network');
+              console.warn('Gemini fallback:', m, err.message);
+            }
+          }
+          if (!gotGemini && lastGeminiErr) {
+            errorReports.push(`Gemini: ${lastGeminiErr}`);
           }
         }
       }
       if (!orKey && !groqKey && !apiKey) {
         showToast('Chưa gắn API Key nào — đang dùng phản xạ Offline tối giản.', 'info');
       } else {
-        showToast('Các API AI đều đang bận — tạm dùng phản xạ tối giản.', 'error');
+        showToast(errorReports.length ? `Lỗi AI (${errorReports.join(' | ')}) — tạm dùng offline.` : 'Không có phản hồi hợp lệ — tạm dùng offline.', 'error');
       }
       return generateOfflineReply(senderId, userLastText);
     }
@@ -1641,6 +1696,7 @@ QUY TẮC:
             </div>
             <div class="space-y-2 pt-1">
               <input id="groq-key-input" type="password" value="${escapeHtml(state.groqApiKey || '')}" placeholder="Groq API Key (gsk_... free tại console.groq.com)" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#07C160]" />
+              <input id="groq-model-input" type="text" value="${escapeHtml(state.groqModel || 'llama-3.3-70b-versatile')}" placeholder="Model Groq (vd: llama-3.3-70b-versatile)" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-[11px] text-[#666] focus:outline-none" />
               <input id="or-key-input" type="password" value="${escapeHtml(state.openrouterApiKey || '')}" placeholder="OpenRouter API Key (sk-or-v1-... free tại openrouter.ai)" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#07C160]" />
               <input id="or-model-input" type="text" value="${escapeHtml(state.openrouterModel || 'deepseek/deepseek-chat-v3-0324:free')}" placeholder="Model OpenRouter" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-[11px] text-[#666] focus:outline-none" />
               <input id="api-key-input" type="password" value="${escapeHtml(state.apiKey || '')}" placeholder="Google Gemini API Key (AIzaSy...)" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#07C160]" />
@@ -1675,6 +1731,8 @@ QUY TẮC:
       if (prov) state.aiProvider = prov;
       const gKey = document.getElementById('groq-key-input')?.value;
       if (gKey !== undefined) state.groqApiKey = gKey.trim().replace(/\s+/g, '');
+      const gModel = document.getElementById('groq-model-input')?.value;
+      if (gModel !== undefined) state.groqModel = gModel.trim();
       const oKey = document.getElementById('or-key-input')?.value;
       if (oKey !== undefined) state.openrouterApiKey = oKey.trim().replace(/\s+/g, '');
       const oModel = document.getElementById('or-model-input')?.value;
