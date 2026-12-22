@@ -147,6 +147,7 @@
         soundNotify: false,
         proactivePing: true, // Nhân vật tự chủ động nhắn lại sau một khoảng thời gian
         workShiftMode: 'auto', // 'auto' | 'overtime_20' | 'overtime_21' | 'off_duty'
+        diningWith: null, // { partnerId: 'u_bad', label: 'Lâm Gia Minh', until: timestamp }
         searchQuery: '',
         mobileShowMain: false,
         pendingMomentImage: '',
@@ -1012,6 +1013,14 @@
         ts: Date.now(),
         reactions: {}
       });
+      // Tự động ghi nhận trạng thái đang ăn cơm chung với Lâm Gia Minh trong 60 phút
+      const lowerText = text.toLowerCase();
+      if (
+        (convId === 'u_bad' && (lowerText.includes('ăn cơm') || lowerText.includes('ăn trưa') || lowerText.includes('đi ăn'))) ||
+        (lowerText.includes('ăn') && lowerText.includes('gia minh'))
+      ) {
+        state.diningWith = { partnerId: 'u_bad', label: 'Lâm Gia Minh', until: Date.now() + 60 * 60 * 1000 };
+      }
       state.replyTo = null;
       el.value = '';
       saveState();
@@ -1049,7 +1058,14 @@
           await new Promise(r => setTimeout(r, delay));
           const rawReply = await callGeminiAPI(convId, senderId, userLastText);
           // Ngắt câu trả lời thành nhiều tin nhắn ngắn (Split Bubble)
-          const bubbles = splitReplyIntoBubbles(rawReply, senderId);
+          let bubbles = splitReplyIntoBubbles(rawReply, senderId);
+          const prevSame = (state.messages[convId] || []).slice(-4).map(m => (m.text || '').trim().toLowerCase());
+          bubbles = bubbles.filter(b => !prevSame.includes(b.trim().toLowerCase()));
+          if (!bubbles.length) {
+            const fallback = generateOfflineReply(senderId, userLastText, convId);
+            bubbles = splitReplyIntoBubbles(fallback, senderId).filter(b => !prevSame.includes(b.trim().toLowerCase()));
+            if (!bubbles.length) bubbles = [fallback.replace(/\|\|\|/g, ' ').trim() || 'Ừm, tớ nghe rồi nhé.'];
+          }
           for (let i = 0; i < bubbles.length; i++) {
             if (i > 0) {
               typingMap[convId] = getDisplayName(senderId);
@@ -1058,9 +1074,7 @@
             }
             delete typingMap[convId];
             if (!state.messages[convId]) state.messages[convId] = [];
-            const prevSame = state.messages[convId].slice(-4).map(m => (m.text || '').trim().toLowerCase());
             const bubbleText = bubbles[i].trim();
-            if (prevSame.includes(bubbleText.toLowerCase())) continue;
             state.messages[convId].push({
               id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5),
               senderId,
@@ -1236,10 +1250,16 @@
       const pronounParts = (sender.pronouns || 'tôi – cậu').split(/[–-]/).map(s => s.trim());
       const selfPronoun = pronounParts[0] || 'tôi';
       const userPronoun = pronounParts[1] || 'cậu';
+      const isDiningWithMinh = state.diningWith && state.diningWith.partnerId === 'u_bad' && Date.now() < state.diningWith.until;
+      const diningContext = isDiningWithMinh && senderId !== 'u_bad'
+        ? '\nTrạng thái hiện tại: Ôn Tĩnh Âm đang ăn trưa/ăn cơm chung với Lâm Gia Minh. Nếu hỏi chuyện ăn uống hoặc rủ đi ăn, hãy nhắc/phản ứng đúng ngữ cảnh này.'
+        : (isDiningWithMinh && senderId === 'u_bad'
+          ? '\nTrạng thái hiện tại: Anh đang đi ăn trưa chung với Ôn Tĩnh Âm.'
+          : '');
 
       const systemText = `Bạn đang nhập vai ${sender.name} (${sender.role}) nhắn tin WeChat với Ôn Tĩnh Âm.
 Thời gian thực: ${timeContext}. Khung giờ: ${shift.slot} (${shift.hint}).
-Quy ước ca làm: 08:00–11:00 ca sáng, 11:00–14:00 nghỉ trưa, 14:00–17:00 ca chiều; có thể tăng ca tới 20:00–21:00 tùy nhân vật/người dùng.${lateNightHint}
+Quy ước ca làm: 08:00–11:00 ca sáng, 11:00–14:00 nghỉ trưa, 14:00–17:00 ca chiều; có thể tăng ca tới 20:00–21:00 tùy nhân vật/người dùng.${lateNightHint}${diningContext}
 Mối quan hệ: ${sender.relationship}. Sắc thái: ${sender.vibe}.
 QUY TẮC XƯNG HÔ BẮT BUỘC (KHÔNG ĐƯỢC ĐẢO NGƯỢC):
 - BẠN tự xưng là: "${selfPronoun}"
@@ -1432,7 +1452,11 @@ QUY TẮC:
       } else {
         showToast(errorReports.length ? `Lỗi AI (${errorReports.join(' | ')}) — tạm dùng offline.` : 'Không có phản hồi hợp lệ — tạm dùng offline.', 'error');
       }
-      return generateOfflineReply(senderId, userLastText, convId);
+      const offline = generateOfflineReply(senderId, userLastText, convId);
+      if (isDiningWithMinh && senderId !== 'u_bad' && (userLastText || '').toLowerCase().includes('ăn')) {
+        return `Ủa đang ăn chung với anh Gia Minh hả?|||${offline}`;
+      }
+      return offline;
     }
 
     function renderMomentsPanel(container) {
@@ -1687,6 +1711,33 @@ QUY TẮC:
       closeModal();
       renderMain();
       showToast('Đã cập nhật bài viết!', 'success');
+    }
+
+    function deleteMoment(postId) {
+      const p = state.moments.find(x => x.id === postId);
+      if (!p || p.authorId !== PRIMARY_USER_ID) return;
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-[#FA5151]"><i class="fa-regular fa-trash-can mr-1.5"></i> Xóa bài viết</h3>
+          <button onclick="closeModal()" class="text-[#777]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5 space-y-4 text-xs">
+          <p class="text-sm text-[#333]">Bạn có chắc muốn xóa bài viết này khỏi Moments không?</p>
+          <div class="p-3 rounded-xl bg-[#F7F7F7] text-[#666] line-clamp-2">${escapeHtml(p.text || 'Bài viết đính kèm ảnh/nhạc')}</div>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[#F2F2F2] font-medium">Hủy</button>
+            <button onclick="confirmDeleteMoment('${postId}')" class="px-4 py-2 rounded-xl bg-[#FA5151] text-white font-semibold">Xóa ngay</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmDeleteMoment(postId) {
+      state.moments = state.moments.filter(x => x.id !== postId);
+      saveState();
+      closeModal();
+      renderMain();
+      showToast('Đã xóa bài viết.', 'info');
     }
 
     function openEditBioModal(charId) {
@@ -1961,6 +2012,7 @@ QUY TẮC:
           <div class="bg-white rounded-2xl p-4 border border-[#E5E5E5] space-y-2">
             <div class="text-sm font-bold"><i class="fa-solid fa-briefcase text-[#07C160] mr-1.5"></i> Khung giờ làm việc & tăng ca</div>
             <p class="text-xs text-[#666]">Ca chuẩn: 08h–11h sáng, 11h–14h nghỉ trưa, 14h–17h chiều. Có thể chỉnh tăng ca tới 20h–21h.</p>
+            <div class="text-[11px] text-[#07C160] font-medium">${(state.diningWith && Date.now() < state.diningWith.until) ? `Đang ăn chung với ${escapeHtml(state.diningWith.label)}` : 'Chưa ghi nhận lịch ăn chung'}</div>
             <select onchange="state.workShiftMode=this.value; saveState(); showToast('Đã cập nhật chế độ ca làm việc.', 'success');" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs focus:outline-none">
               <option value="auto" ${state.workShiftMode==='auto'?'selected':''}>Tự động theo giờ thực tế</option>
               <option value="overtime_20" ${state.workShiftMode==='overtime_20'?'selected':''}>Tăng ca tới 20:00</option>
