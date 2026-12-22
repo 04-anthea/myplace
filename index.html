@@ -145,6 +145,7 @@
         showQuickReply: true,
         compactReplyMode: false,
         soundNotify: false,
+        proactivePing: true, // Nhân vật tự chủ động nhắn lại sau một khoảng thời gian
         searchQuery: '',
         mobileShowMain: false,
         pendingMomentImage: '',
@@ -1935,6 +1936,7 @@ QUY TẮC:
           ${toggleRow('compactReplyMode', 'Chế độ nhắn ngắn gọn', 'Ép AI trả lời tối đa 1 câu ngắn đúng nhịp chat nhanh')}
           ${toggleRow('showQuickReply', 'Hiển thị gợi ý rep', 'Hiện nút gợi ý câu trả lời nhanh phía trên khung nhập tin nhắn')}
           ${toggleRow('soundNotify', 'Âm thanh / Thông báo tin mới', 'Bật thông báo nhẹ khi có nhân vật nhắn tin')}
+          ${toggleRow('proactivePing', 'Nhân vật tự chủ động nhắn lại', 'Sau một khoảng thời gian (kể cả khi bạn chỉ thả tim), Cố Trạch, Bành Dịch Hàn... sẽ tự nhắn hỏi thăm/làm phiền')}
         </div>
       `;
     }
@@ -1969,7 +1971,70 @@ QUY TẮC:
     window.addEventListener('resize', renderResponsivePanels);
     window.onload = function () {
       renderAll();
+      startProactiveLoop();
     };
+
+    // Cơ chế nhân vật tự chủ động nhắn lại theo tính cách & thời gian
+    const PROACTIVE_SCRIPTS = {
+      u_ct: [
+        'Cậu xong việc chưa? Tới giờ rồi, tôi đang dưới hầm xe, tiện đường đưa cậu về.',
+        'Đừng nhìn màn hình mãi nữa. Nghỉ mắt chút đi.',
+        'Bảng đối soát lõi còn vướng chỗ nào thì gửi tôi xem, đừng ôm một mình.'
+      ],
+      u_byh: [
+        'Sao hồi nãy chỉ thả tim mà không rep anh? Em bận lắm à?',
+        'Tối nay rảnh không em? Đi ăn riêng với anh chút, chuyện đề bạt anh nói với sếp trên cho.',
+        'File SLA gửi anh chưa đấy? Đừng để anh phải nhắc nhiều lần trước mặt phòng.'
+      ],
+      u_tgh: [
+        'Bà ơiii, chiều nay uống trà sữa không tui đặt chung luôn nè 🧋',
+        'Ê bà xem giúp tui cái slide luồng bồi thường ổn chưa với!'
+      ],
+      u_tgd: [
+        'Chị Âm ơi, nay chị có bận lắm không ạ? Em mới qua vòng phỏng vấn sơ loại rồi nè 😊',
+        'Tới giờ tan ca rồi chị nhớ về sớm nghỉ ngơi nha!'
+      ],
+      u_bad: [
+        'Em ơi chiều nay tổng hợp nhanh giúp anh tiến độ 3 mảng nhé.'
+      ]
+    };
+
+    let lastProactiveAt = 0;
+    function startProactiveLoop() {
+      setInterval(() => {
+        if (!state.proactivePing) return;
+        const nowTs = Date.now();
+        // Mỗi ~45–90s mới thử kích hoạt 1 tin chủ động để không bị spam
+        if (nowTs - lastProactiveAt < 45000) return;
+        const ids = Object.keys(PROACTIVE_SCRIPTS).filter(id => state.characters[id]);
+        if (!ids.length) return;
+        const senderId = ids[Math.floor(Math.random() * ids.length)];
+        const pool = PROACTIVE_SCRIPTS[senderId];
+        const msgs = state.messages[senderId] || [];
+        const lastText = (msgs.slice(-1)[0]?.text || '').trim();
+        const candidates = pool.filter(t => t !== lastText);
+        const text = (candidates.length ? candidates : pool)[Math.floor(Math.random() * (candidates.length ? candidates.length : pool.length))];
+
+        if (!state.messages[senderId]) state.messages[senderId] = [];
+        state.messages[senderId].push({
+          id: 'm_pro_' + nowTs,
+          senderId,
+          type: 'text',
+          text,
+          ts: nowTs,
+          reactions: {}
+        });
+        if (state.tab !== 'chat' || state.activeConvId !== senderId) {
+          state.unread[senderId] = (state.unread[senderId] || 0) + 1;
+        }
+        lastProactiveAt = nowTs;
+        saveState();
+        renderNavState();
+        renderSidebar();
+        if (state.tab === 'chat' && state.activeConvId === senderId) renderMain();
+        showToast(`${getDisplayName(senderId)}: ${text.slice(0, 42)}...`, 'info');
+      }, 20000);
+    }
   </script>
 </body>
 </html>
