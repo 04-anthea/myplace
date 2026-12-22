@@ -1098,11 +1098,12 @@ QUY TẮC:
         }
         if (provider === 'groq' && groqKey) {
           try {
-            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            let gModel = state.groqModel || 'llama-3.3-70b-versatile';
+            const callGroq = async (m) => fetch('https://api.groq.com/openai/v1/chat/completions', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${groqKey}` },
               body: JSON.stringify({
-                model: state.groqModel || 'llama-3.3-70b-versatile',
+                model: m,
                 messages: openaiMessages,
                 temperature: 0.9,
                 frequency_penalty: 0.6,
@@ -1110,6 +1111,23 @@ QUY TẮC:
                 max_tokens: 180
               })
             });
+            let res = await callGroq(gModel);
+            // Tự động dò model Groq đang hoạt động nếu bị 404
+            if (res.status === 404) {
+              const listRes = await fetch('https://api.groq.com/openai/v1/models', {
+                headers: { 'Authorization': `Bearer ${groqKey}` }
+              });
+              if (listRes.ok) {
+                const listData = await listRes.json();
+                const liveModel = (listData.data || []).find(x => !/whisper|guard|tts|audio/i.test(x.id))?.id;
+                if (liveModel && liveModel !== gModel) {
+                  gModel = liveModel;
+                  state.groqModel = gModel;
+                  saveState();
+                  res = await callGroq(gModel);
+                }
+              }
+            }
             if (res.ok) {
               const data = await res.json();
               const out = data?.choices?.[0]?.message?.content?.trim();
@@ -1127,11 +1145,12 @@ QUY TẮC:
         }
         if (provider === 'openrouter' && orKey) {
           try {
-            const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            let oModel = state.openrouterModel || 'deepseek/deepseek-chat-v3-0324:free';
+            const callOR = async (m) => fetch('https://openrouter.ai/api/v1/chat/completions', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${orKey}` },
               body: JSON.stringify({
-                model: state.openrouterModel || 'deepseek/deepseek-chat-v3-0324:free',
+                model: m,
                 messages: openaiMessages,
                 temperature: 0.9,
                 frequency_penalty: 0.6,
@@ -1139,6 +1158,15 @@ QUY TẮC:
                 max_tokens: 180
               })
             });
+            let res = await callOR(oModel);
+            // Tự động thử các model free phổ biến trên OpenRouter nếu bị 404
+            if (res.status === 404) {
+              const fallbackOR = ['meta-llama/llama-3.3-70b-instruct:free', 'google/gemma-3-27b-it:free', 'qwen/qwen-2.5-72b-instruct:free', 'deepseek/deepseek-r1-0528:free'];
+              for (const fm of fallbackOR) {
+                res = await callOR(fm);
+                if (res.ok) { state.openrouterModel = fm; saveState(); break; }
+              }
+            }
             if (res.ok) {
               const data = await res.json();
               const out = data?.choices?.[0]?.message?.content?.trim();
@@ -1156,7 +1184,18 @@ QUY TẮC:
         }
         if (provider === 'gemini' && apiKey) {
           const userPrompt = `Lịch sử gần đây:\n${recentMsgs.map(x => `${x.role}: ${x.content}`).join('\n')}\n\nTin nhắn mới của Ôn Tĩnh Âm: "${userLastText}"`;
-          const models = [...new Set([state.model || 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'])];
+          let models = [...new Set([state.model || 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'])];
+          // Tự động hỏi Google danh sách model thật sự được phép dùng cho API Key này
+          try {
+            const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+            if (listRes.ok) {
+              const listData = await listRes.json();
+              const liveGemini = (listData.models || [])
+                .filter(x => (x.supportedGenerationMethods || []).includes('generateContent') && /gemini/i.test(x.name))
+                .map(x => x.name.replace(/^models\//, ''));
+              if (liveGemini.length) models = [...new Set([...liveGemini, ...models])];
+            }
+          } catch (e) {}
           let lastGeminiErr = '';
           let gotGemini = false;
           for (const m of models) {
