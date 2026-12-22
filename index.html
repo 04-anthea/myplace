@@ -1436,8 +1436,14 @@
             try {
               replyText = await callGeminiAPI(convId, sender, userLastText);
             } catch (e) {
+              console.warn('Gemini API fallback:', e);
+              if (idx === 0 && e.message !== '429') {
+                showToast(`API Gemini lỗi (${e.message}) — đang dùng phản xạ offline.`, 'error');
+              }
               replyText = '';
             }
+          } else if (idx === 0) {
+            showToast('Chưa gắn Gemini API Key nên nhân vật đang trả lời bằng mẫu Offline.', 'info');
           }
 
           if (!replyText) {
@@ -1464,7 +1470,7 @@
     }
 
     async function callGeminiAPI(convId, sender, userLastText) {
-      const history = (state.messages[convId] || []).slice(-10).map(m => {
+      const history = (state.messages[convId] || []).slice(-12).map(m => {
         const who = m.senderId === PRIMARY_USER_ID ? 'Ôn Tĩnh Âm' : getDisplayName(m.senderId);
         return `${who}: ${m.text}`;
       }).join('\n');
@@ -1482,22 +1488,19 @@
       const timeContext = `${days[now.getDay()]}, ${hour}:${minute} (${dayPart})`;
 
       const groupRule = isGroup(convId) ? `\nBối cảnh nhóm: ${state.groups[convId].name} (${state.groups[convId].topic}). Quy tắc: ${state.groups[convId].rule}.` : '';
-      const systemPrompt = `Bạn đang nhập vai ${sender.name} (${sender.role}).
-Thời gian thực hiện tại: ${timeContext}. Hãy phản ứng tự nhiên đúng với giờ giấc này (ví dụ: sáng hỏi chào/cà phê, trưa nhắc ăn cơm, tối/đêm nhắc nghỉ ngơi hoặc nói chuyện đúng không khí khuya).
+      const systemText = `Bạn đang nhập vai ${sender.name} (${sender.role}) trò chuyện WeChat với Ôn Tĩnh Âm.
+Thời gian thực hiện tại: ${timeContext}. Hãy phản ứng đúng giờ giấc thực tế.
 Mối quan hệ với Ôn Tĩnh Âm: ${sender.relationship}.
 Sắc thái: ${sender.vibe}.
 Xưng hô bắt buộc: ${sender.pronouns}.
 Ghi chú nhân vật: ${sender.note}.${groupRule}
 
-Trí tuệ cảm xúc (EQ) & Quy tắc phản hồi:
-- Đọc kỹ cảm xúc ngầm sau lời nhắn của Ôn Tĩnh Âm (mệt mỏi, bận rộn, khó chịu, né tránh, vui vẻ, trêu đùa hay đang muốn được quan tâm).
-- Đáp lại tinh tế, có chiều sâu cảm xúc đúng với vai vế và mối quan hệ (không máy móc, không giảng đạo, không lặp lại ý cũ).
-- Trả lời 1-3 câu ngắn gọn tự nhiên như nhắn tin WeChat tiếng Việt. KHÔNG thêm tiền tố tên nhân vật.
+Quy tắc bắt buộc để trò chuyện tự nhiên như người thật:
+- Bám sát TRỰC TIẾP vào ý Ôn Tĩnh Âm vừa nhắn và lịch sử ngay trước đó; tuyệt đối KHÔNG dùng lại các câu mẫu cũ hay nói chung chung.
+- Thể hiện EQ tinh tế: đọc được tâm trạng ẩn sau lời nhắn (mệt, dỗi, né tránh, trêu đùa, bận rộn, thả thính) và đáp lại linh hoạt, đa dạng.
+- Nhắn 1–3 câu ngắn gọn kiểu chat tiếng Việt đời thường. Không thêm tiền tố tên nhân vật ở đầu câu.`;
 
-Lịch sử gần đây:
-${history}
-
-Ôn Tĩnh Âm vừa nhắn: "${userLastText}"`;
+      const userPrompt = `Lịch sử trò chuyện gần đây:\n${history}\n\nÔn Tĩnh Âm vừa nhắn: "${userLastText}"\nHãy nhập vai ${sender.name} trả lời ngay:`;
 
       const model = state.modelName || 'gemini-2.5-flash';
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
@@ -1505,8 +1508,9 @@ ${history}
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: systemPrompt }] }],
-          generationConfig: { temperature: 0.9, maxOutputTokens: 220 }
+          system_instruction: { parts: [{ text: systemText }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature: 0.95, topP: 0.95, maxOutputTokens: 250 }
         })
       });
 
