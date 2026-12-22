@@ -101,6 +101,18 @@
     const PRIMARY_USER_ID = 'u_me';
     const STORAGE_KEY = 'myplace_wechat_v2';
     const MOMENT_TAGS = ['Công việc', 'Đời sống', 'Tâm trạng', 'Cà phê', 'Gia đình'];
+    const WORK_GLOSSARY = {
+      'đối soát lõi': 'Core Reconciliation: Quá trình kiểm tra, so khớp dữ liệu giao dịch giữa hệ thống lõi (Core Banking/Core System) và các kênh thanh toán/sổ cái để phát hiện lệch số.',
+      'SLA': 'Service Level Agreement: Cam kết chất lượng dịch vụ (ví dụ: thời gian tối đa để xử lý xong một lỗi hệ thống hoặc yêu cầu khách hàng).',
+      'KPI': 'Key Performance Indicator: Chỉ số đo lường hiệu suất công việc định lượng (tiến độ, tỷ lệ hoàn thành, độ chính xác...).',
+      'độ trễ khớp lệnh': 'Order Matching Latency: Thời gian từ lúc hệ thống nhận lệnh mua/bán chứng khoán đến khi lệnh được khớp thành công (tính bằng mili-giây).',
+      'log': 'Nhật ký hệ thống: Tệp ghi lại toàn bộ hoạt động, thời gian và lỗi phát sinh của phần mềm để kỹ thuật/vận hành rà soát nguyên nhân.',
+      'luồng bồi thường': 'Claims Workflow: Quy trình xử lý yêu cầu chi trả bảo hiểm từ bước tiếp nhận hồ sơ, thẩm định đến phê duyệt và giải ngân.',
+      'Fintech': 'Financial Technology: Công nghệ tài chính — ứng dụng công nghệ số (app thanh toán, ngân hàng số, ví điện tử) vào dịch vụ tài chính.',
+      'HRBP': 'Human Resources Business Partner: Đối tác nhân sự chiến lược, làm việc trực tiếp cùng các phòng ban để hỗ trợ tuyển dụng, hiệu suất và phúc lợi.',
+      'mockup': 'Bản thiết kế mô phỏng giao diện (UI) trực quan trước khi đưa vào lập trình thực tế.',
+      'recap': 'Bản tóm tắt ngắn gọn các ý chính đã thống nhất sau một cuộc họp hoặc một đầu việc.'
+    };
     const COVER_PRESETS = [
       { id: 'c1', name: 'Sáng sớm tối giản', css: 'linear-gradient(135deg, #D8F3DC 0%, #E0F2FE 100%)' },
       { id: 'c2', name: 'Trời xanh WeChat', css: 'linear-gradient(135deg, #07C160 0%, #34D399 50%, #A7F3D0 100%)' },
@@ -310,6 +322,16 @@
             memory_hook: 'Mới chuyển sang nhà mới, rủ mấy anh chị em cuối tuần ghé ăn tân gia.',
             note: 'Đăng ảnh chạy bộ, cà phê trên Moments.',
             avatarColor: '#0D9488', initials: 'MT', avatarImg: ''
+          },
+          u_tgd: {
+            id: 'u_tgd', name: 'Tống Gia Dật', nickname: '', role: 'Đàn em khóa dưới đại học (Ứng viên thực tập bộ phận Sản phẩm)',
+            bio: 'Chờ ngày được đi làm cùng tầng với một người ☕✨',
+            relationship: 'Thích thầm / Đàn em đại học', vibe: 'Chân thành / Ngại ngùng nhưng chủ động', pronouns: 'em – chị',
+            style: 'Lễ phép, tươi sáng, hơi ngại khi nhắc chuyện tình cảm nhưng luôn tìm cớ hỏi thăm, quan tâm nhẹ nhàng; không sến súa quá mức.',
+            boundary: 'Không vượt quá ranh giới nơi công sở hay làm chị khó xử trước mặt đồng nghiệp.',
+            memory_hook: 'Chuẩn bị phỏng vấn thực tập ở bộ phận khác cùng công ty với Ôn Tĩnh Âm để được gặp chị thường xuyên hơn.',
+            note: 'Đàn em khóa dưới ở đại học có tình cảm với Ôn Tĩnh Âm, sắp vào thực tập khác bộ phận.',
+            avatarColor: '#0284C7', initials: 'GD', avatarImg: ''
           }
         },
         groups: {
@@ -370,6 +392,10 @@
           ],
           u_omt: [
             { id: 'm_mt_1', senderId: 'u_omt', type: 'text', text: 'Cuối tuần anh làm bữa tân gia nhỏ, em với Tử Khiêm thu xếp ghé chơi nha.', ts: hrs(18), reactions: {} }
+          ],
+          u_tgd: [
+            { id: 'm_tgd_1', senderId: 'u_tgd', type: 'text', text: 'Chị Âm ơi, em mới nộp CV thực tập bên bộ phận Sản phẩm công ty chị rồi nè!', ts: mins(18), reactions: {} },
+            { id: 'm_tgd_2', senderId: 'u_tgd', type: 'text', text: 'Tuy khác bộ phận nhưng nếu đậu thì ngày nào cũng được ăn trưa cùng tòa nhà với chị rồi 😊', ts: mins(17), reactions: {} }
           ],
           g_ops: [
             { id: 'm_go_1', senderId: 'u_byh', type: 'text', text: 'Ca tối nay ai trực SLA? Chốt danh sách sớm đi.', ts: mins(64), reactions: {} },
@@ -462,6 +488,17 @@
             ts: hrs(19), likes: ['u_me', 'u_omt', 'u_otk'],
             comments: [
               { id: 'c_6a', authorId: 'u_omt', text: 'Cố lên em, làm xong cuối tuần qua nhà anh ăn tân gia xả stress.' }
+            ]
+          },
+          {
+            id: 'p_7', authorId: 'u_tgd', tag: 'Đời sống',
+            text: 'Chuẩn bị xong bộ portfolio và CV rồi, hy vọng vòng phỏng vấn thực tập tuần này suôn sẻ để sớm được đi làm chung công ty với đàn chị 🍀',
+            image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80',
+            music: { title: 'Chờ Ngày Mưa Tan', artist: 'Acoustic Chill', url: '' },
+            ts: hrs(4), likes: ['u_me', 'u_lkh'],
+            comments: [
+              { id: 'c_7a', authorId: 'u_lkh', text: 'Đàn em khóa dưới cố lên nha, nhớ mời anh chị ly trà sữa nếu đậu!' },
+              { id: 'c_7b', authorId: 'u_tgd', text: 'Dạ chốt luôn anh ơi, ưu tiên chị Âm trước tiên ạ 😄' }
             ]
           }
         ]
@@ -705,7 +742,31 @@
         const re = new RegExp(`([@#]${esc})`, 'g');
         safe = safe.replace(re, '<span class="px-1 py-0.5 rounded bg-[#07C160]/15 text-[#067A3C] font-semibold">$1</span>');
       });
+      // Gạch chân thuật ngữ chuyên ngành để bấm vào xem giải thích (Học song song)
+      const terms = Object.keys(WORK_GLOSSARY).sort((a, b) => b.length - a.length);
+      terms.forEach(term => {
+        const esc = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp(`(${esc})`, 'gi');
+        safe = safe.replace(re, `<button type="button" onclick="event.stopPropagation(); openGlossaryModal('${term.replace(/'/g, "\\'")}')" title="Bấm để xem giải thích thuật ngữ" class="underline decoration-dotted decoration-[#2563EB] text-[#1D4ED8] font-medium hover:bg-[#DBEAFE]/60 rounded px-0.5">$1</button>`);
+      });
       return safe;
+    }
+
+    function openGlossaryModal(term) {
+      const def = WORK_GLOSSARY[term] || 'Thuật ngữ chuyên ngành công việc.';
+      openModal(`
+        <div class="px-5 py-3.5 bg-[#EFF6FF] border-b border-[#BFDBFE] flex items-center justify-between">
+          <h3 class="text-sm font-bold text-[#1D4ED8]"><i class="fa-solid fa-book-open mr-1.5"></i> Giải thích thuật ngữ</h3>
+          <button onclick="closeModal()" class="text-[#64748B] hover:text-[#111]"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5 space-y-2.5">
+          <div class="text-base font-bold text-[#191919]">${escapeHtml(term)}</div>
+          <p class="text-sm text-[#444] leading-relaxed">${escapeHtml(def)}</p>
+          <div class="pt-2 flex justify-end">
+            <button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold">Đã hiểu</button>
+          </div>
+        </div>
+      `);
     }
 
     function renderChatPanel(container) {
@@ -1039,6 +1100,11 @@
         u_omt: [
           'Ok em nhé, để anh báo chị dâu chuẩn bị thêm đồ ăn.',
           'Ừa cuối tuần cứ qua chơi thoải mái.'
+        ],
+        u_tgd: [
+          'Dạ em cảm ơn chị Âm nha 😊|||có chị động viên là em tự tin hơn hẳn rồi.',
+          'Nếu đậu thực tập em mời chị ly cà phê ở dưới sảnh liền!',
+          'Khác bộ phận nhưng trưa nào chị rảnh em vẫn qua rủ chị đi ăn nha.'
         ]
       };
       const list = bank[senderId] || [`${s?.name || 'Mình'} nhận được rồi nhé!`, 'Ừm, cứ làm theo nhịp của cậu đi.'];
@@ -1055,7 +1121,9 @@
       const d = new Date();
       const hour = d.getHours();
       const timeContext = `${hour}h${String(d.getMinutes()).padStart(2,'0')} ngày ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
-      const groupRule = isGroup(convId) ? `\nBối cảnh nhóm: ${state.groups[convId].name} (${state.groups[convId].topic}). Quy tắc: ${state.groups[convId].rule}.` : '';
+      const groupRule = isGroup(convId)
+        ? `\nBối cảnh nhóm: ${state.groups[convId].name} (${state.groups[convId].topic}). Quy tắc: ${state.groups[convId].rule}.\nLƯU Ý QUAN TRỌNG TRONG NHÓM: Mọi nhân vật (không riêng ai) CHỈ trao đổi đúng chủ đề công việc/nhóm, giữ đúng chừng mực, TUYỆT ĐỐI không mang chuyện rủ ăn trưa, kèo lẩu, thả thính hay chuyện riêng tư cá nhân vào nhóm công việc.`
+        : '';
       const myRecent = (state.messages[convId] || []).filter(m => m.senderId === sender.id && m.text).slice(-6).map(m => `- ${m.text}`).join('\n');
       const lateNightHint = (hour >= 22 || hour < 5)
         ? '\nLưu ý thời gian: Đang là đêm muộn/rạng sáng. Tuyệt đối không hỏi "sao chưa về?" nếu Âm đã ở nhà.'
@@ -1114,7 +1182,7 @@ QUY TẮC:
                 temperature: 0.9,
                 frequency_penalty: 0.6,
                 presence_penalty: 0.5,
-                max_tokens: 300
+                max_tokens: 512
               })
             });
             let res = await callGroq(gModel);
@@ -1161,9 +1229,7 @@ QUY TẮC:
                 model: m,
                 messages: openaiMessages,
                 temperature: 0.9,
-                frequency_penalty: 0.6,
-                presence_penalty: 0.5,
-                max_tokens: 300
+                max_tokens: 512
               })
             });
             let res = await callOR(oModel);
@@ -1215,6 +1281,8 @@ QUY TẮC:
               if (liveGemini.length) models = [...new Set([...liveGemini, ...models])];
             }
           } catch (e) {}
+          // Chỉ thử tối đa 3 model ổn định nhất để tránh dính 429 liên hoàn
+          models = models.slice(0, 3);
           let lastGeminiErr = '';
           let gotGemini = false;
           for (const m of models) {
@@ -1225,7 +1293,7 @@ QUY TẮC:
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   contents: [{ role: 'user', parts: [{ text: systemText + '\n\n' + userPrompt }] }],
-                  generationConfig: { temperature: 0.95, topP: 0.95, maxOutputTokens: 200 }
+                  generationConfig: { temperature: 0.9, topP: 0.95, maxOutputTokens: 1024 }
                 })
               });
               if (res.status === 404 || res.status === 429 || res.status === 503) {
@@ -1350,7 +1418,7 @@ QUY TẮC:
                           ${isMine ? `<button onclick="deleteMoment('${p.id}')" title="Xóa" class="text-[#999] hover:text-[#FA5151] text-xs px-1"><i class="fa-regular fa-trash-can"></i></button>` : ''}
                         </div>
                       </div>
-                      <p class="text-sm text-[#191919] mt-1.5 whitespace-pre-wrap">${escapeHtml(p.text)}</p>
+                      <p class="text-sm text-[#191919] mt-1.5 whitespace-pre-wrap">${formatMessageText(p.text)}</p>
                       ${p.image ? `<img src="${p.image}" class="mt-2.5 max-h-72 rounded-xl border border-[#EFEFEF] object-cover" />` : ''}
                       ${p.music ? `
                         <div class="mt-2.5 px-3 py-2.5 rounded-xl bg-[#F7F7F7] border border-[#E5E5E5] flex items-center justify-between gap-3">
@@ -1429,9 +1497,9 @@ QUY TẮC:
       const text = (document.getElementById('new-moment-text')?.value || '').trim();
       const tag = document.getElementById('new-moment-tag')?.value || 'Đời sống';
       if (!text && !state.pendingMomentImage && !state.pendingMomentMusic) return;
-      state.moments.unshift({
+      const newPost = {
         id: 'p_' + Date.now(),
-        authorId: 'u_me',
+        authorId: PRIMARY_USER_ID,
         tag,
         text,
         image: state.pendingMomentImage || '',
@@ -1439,45 +1507,45 @@ QUY TẮC:
         ts: Date.now(),
         likes: [],
         comments: []
-      });
+      };
+      state.moments.unshift(newPost);
       state.pendingMomentImage = '';
       state.pendingMomentMusic = null;
       saveState();
       renderMain();
-      showToast('Đã đăng bài lên Moments!', 'success');
+      showToast('Đã đăng bài viết mới!', 'success');
     }
 
-    function toggleLikeMoment(postId) {
-      const p = state.moments.find(x => x.id === postId);
-      if (!p) return;
-      if (!p.likes) p.likes = [];
-      const idx = p.likes.indexOf('u_me');
-      if (idx >= 0) p.likes.splice(idx, 1); else p.likes.push('u_me');
-      saveState();
-      renderMain();
-    }
-
-    function deleteMoment(postId) {
-      state.moments = state.moments.filter(x => x.id !== postId);
-      saveState();
-      renderMain();
-      showToast('Đã xóa bài viết.', 'info');
-    }
+    let editMomentTempImage = '';
 
     function openEditMomentModal(postId) {
       const p = state.moments.find(x => x.id === postId);
       if (!p) return;
+      editMomentTempImage = p.image || '';
       openModal(`
         <div class="px-5 py-3.5 bg-[#F7F7F7] border-b border-[#E5E5E5] flex items-center justify-between">
           <h3 class="text-sm font-semibold">Chỉnh sửa bài viết</h3>
           <button onclick="closeModal()" class="text-[#777]"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="p-5 space-y-3">
+        <div class="p-5 space-y-3 text-xs">
           <select id="edit-moment-tag" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm">
             ${MOMENT_TAGS.map(t => `<option value="${t}" ${p.tag===t?'selected':''}>#${t}</option>`).join('')}
           </select>
           <textarea id="edit-moment-text" rows="4" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-sm">${escapeHtml(p.text)}</textarea>
-          <div class="flex justify-end gap-2">
+          <div class="space-y-2 pt-1">
+            <div id="edit-moment-img-preview">${editMomentTempImage ? `<div class="relative inline-block"><img src="${editMomentTempImage}" class="max-h-32 rounded-xl border border-[#E5E5E5] object-cover" /><button type="button" onclick="editMomentTempImage=''; document.getElementById('edit-moment-img-preview').innerHTML='';" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-[10px] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button></div>` : ''}</div>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E8F7EE] text-[#07C160] font-semibold cursor-pointer">
+              <i class="fa-regular fa-image"></i><span>Thêm / Đổi ảnh</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handleEditMomentImageUpload(event)" />
+            </label>
+          </div>
+          <div class="p-3 rounded-xl bg-[#F7F7F7] space-y-2">
+            <div class="font-semibold text-[#555]"><i class="fa-solid fa-music text-[#F59E0B] mr-1"></i> Nhạc đính kèm (tùy chọn)</div>
+            <input id="edit-music-title" value="${escapeHtml(p.music?.title || '')}" placeholder="Tên bài hát" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-xs bg-white" />
+            <input id="edit-music-artist" value="${escapeHtml(p.music?.artist || '')}" placeholder="Ca sĩ" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-xs bg-white" />
+            <input id="edit-music-url" value="${escapeHtml(p.music?.url || '')}" placeholder="Link YouTube / Spotify" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-1.5 text-xs bg-white" />
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
             <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[#F2F2F2] text-xs font-medium">Hủy</button>
             <button onclick="saveEditedMoment('${postId}')" class="px-4 py-2 rounded-xl bg-[#07C160] text-white text-xs font-semibold">Lưu</button>
           </div>
@@ -1485,11 +1553,30 @@ QUY TẮC:
       `);
     }
 
+    function handleEditMomentImageUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        editMomentTempImage = reader.result;
+        const box = document.getElementById('edit-moment-img-preview');
+        if (box) box.innerHTML = `<div class="relative inline-block"><img src="${editMomentTempImage}" class="max-h-32 rounded-xl border border-[#E5E5E5] object-cover" /><button type="button" onclick="editMomentTempImage=''; document.getElementById('edit-moment-img-preview').innerHTML='';" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-[10px] flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button></div>`;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function saveEditedMoment(postId) {
       const p = state.moments.find(x => x.id === postId);
       if (!p) return;
       p.text = (document.getElementById('edit-moment-text')?.value || '').trim();
       p.tag = document.getElementById('edit-moment-tag')?.value || p.tag;
+      p.image = editMomentTempImage || '';
+      const mTitle = (document.getElementById('edit-music-title')?.value || '').trim();
+      p.music = mTitle ? {
+        title: mTitle,
+        artist: (document.getElementById('edit-music-artist')?.value || '').trim(),
+        url: (document.getElementById('edit-music-url')?.value || '').trim()
+      } : null;
       saveState();
       closeModal();
       renderMain();
