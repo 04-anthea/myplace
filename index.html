@@ -523,14 +523,37 @@
     }
 
     function loadState() {
+      const def = defaultState();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          return Object.assign(defaultState(), parsed);
+          const merged = Object.assign({}, def, parsed);
+          // Luôn đồng bộ thêm nhân vật mới (như Tống Gia Dật) & nhóm mới nếu dữ liệu cũ bị thiếu
+          merged.characters = Object.assign({}, def.characters, parsed.characters || {});
+          merged.groups = Object.assign({}, def.groups, parsed.groups || {});
+          merged.messages = Object.assign({}, def.messages, parsed.messages || {});
+          // Bổ sung ảnh, nhạc, bình luận cho các bài Moments mẫu nếu bản cũ đang bị trống
+          const existingMoments = Array.isArray(parsed.moments) ? parsed.moments : [];
+          const byId = {};
+          existingMoments.forEach(p => { byId[p.id] = p; });
+          def.moments.forEach(dp => {
+            if (!byId[dp.id]) {
+              existingMoments.push(dp);
+            } else {
+              if (!byId[dp.id].image && dp.image) byId[dp.id].image = dp.image;
+              if (!byId[dp.id].music && dp.music) byId[dp.id].music = dp.music;
+              if ((!byId[dp.id].comments || byId[dp.id].comments.length < dp.comments.length) && dp.comments) {
+                byId[dp.id].comments = dp.comments;
+              }
+            }
+          });
+          existingMoments.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          merged.moments = existingMoments;
+          return merged;
         }
       } catch (e) {}
-      return defaultState();
+      return def;
     }
 
     function saveState() {
@@ -1054,13 +1077,23 @@
     function splitReplyIntoBubbles(text, senderId = '') {
       const clean = (text || '').trim();
       if (!clean) return ['Ừm, tôi nghe rồi.'];
-      const myName = senderId ? getDisplayName(senderId).toLowerCase() : '';
+      const myName = senderId ? getDisplayName(senderId) : '';
+      const myNameLower = myName.toLowerCase();
       let parts = clean.includes('|||')
         ? clean.split('|||')
         : (clean.length > 55 ? clean.split(/(?<=[.!?…])\s+/) : [clean]);
       parts = parts
-        .map(s => s.trim())
-        .filter(s => s && (!myName || s.toLowerCase() !== myName))
+        .map(s => {
+          let t = s.trim();
+          // Loại bỏ tiền tố tên nhân vật ở đầu mỗi bong bóng (vd: "Lục Khải Hiên: ...")
+          if (myName) {
+            const esc = myName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            t = t.replace(new RegExp(`^${esc}\\s*:\\s*`, 'i'), '');
+          }
+          t = t.replace(/^[A-ZÀ-Ỹ][^\n:]{1,22}:\s*/, '');
+          return t.trim();
+        })
+        .filter(s => s && (!myNameLower || s.toLowerCase() !== myNameLower))
         .slice(0, 3);
       return parts.length ? parts : ['Ừm, để tôi xem lại đã.'];
     }
@@ -1163,10 +1196,17 @@
       const lateNightHint = (hour >= 22 || hour < 5)
         ? '\nLưu ý thời gian: Đang là đêm muộn/rạng sáng. Tuyệt đối không hỏi "sao chưa về?" nếu Âm đã ở nhà.'
         : '';
+      const pronounParts = (sender.pronouns || 'tôi – cậu').split(/[–-]/).map(s => s.trim());
+      const selfPronoun = pronounParts[0] || 'tôi';
+      const userPronoun = pronounParts[1] || 'cậu';
 
       const systemText = `Bạn đang nhập vai ${sender.name} (${sender.role}) nhắn tin WeChat với Ôn Tĩnh Âm.
 Thời gian thực: ${timeContext}.${lateNightHint}
-Mối quan hệ: ${sender.relationship}. Sắc thái: ${sender.vibe}. Xưng hô bắt buộc: ${sender.pronouns}.
+Mối quan hệ: ${sender.relationship}. Sắc thái: ${sender.vibe}.
+QUY TẮC XƯNG HÔ BẮT BUỘC (KHÔNG ĐƯỢC ĐẢO NGƯỢC):
+- BẠN tự xưng là: "${selfPronoun}"
+- BẠN gọi Ôn Tĩnh Âm là: "${userPronoun}"
+- TUYỆT ĐỐI không được đảo vai (ví dụ: anh trai thì phải xưng "${selfPronoun}" gọi Âm là "${userPronoun}", cấm gọi Âm là "anh").
 Phong cách nói: ${sender.style || 'Tự nhiên, ngắn gọn'}.
 Giới hạn: ${sender.boundary || 'Giữ đúng vai'}.
 Ký ức/ngữ cảnh: ${sender.memory_hook || sender.note}.${groupRule}
@@ -1176,16 +1216,9 @@ Các câu bạn vừa nói (TUYỆT ĐỐI không lặp lại ý, cấu trúc ha
 ${myRecent || '(chưa có)'}
 
 QUY TẮC:
-- Trả lời thẳng vào đúng câu Ôn Tĩnh Âm vừa nhắn, tự nhiên, có EQ cao.
+- Trả lời thẳng vào đúng câu Ôn Tĩnh Âm vừa nhắn, tự nhiên, dễ hiểu, có EQ cao, KHÔNG viết câu tối nghĩa hay lẫn lộn tiếng Anh/Trung.
 - Có thể trả lời bất đối xứng (ngắn gọn, lửng, hoặc 2 bong bóng tin nhắn ngắn ngăn cách bằng |||).
-- Không ghi tiền tố tên mình ở đầu câu.`;
-
-      const recentMsgs = (state.messages[convId] || []).filter(m => !m.recalled).slice(-10).map(m => ({
-        role: m.senderId === sender.id ? 'assistant' : 'user',
-        content: m.senderId === PRIMARY_USER_ID ? m.text : `${getDisplayName(m.senderId)}: ${m.text}`
-      }));
-      const openaiMessages = [{ role: 'system', content: systemText }, ...recentMsgs];
-
+- TUYỆT ĐỐI không ghi tiền tố "${sender.name}:" ở đầu bất kỳ dòng nào.`;
       // Chuỗi dự phòng nối tiếp (Fallback Chain): OpenRouter -> Groq -> Gemini -> Offline
       const orKey = (state.openrouterApiKey || '').trim().replace(/\s+/g, '');
       const groqKey = (state.groqApiKey || '').trim().replace(/\s+/g, '');
