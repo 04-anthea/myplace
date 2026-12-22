@@ -146,6 +146,7 @@
         compactReplyMode: false,
         soundNotify: false,
         proactivePing: true, // Nhân vật tự chủ động nhắn lại sau một khoảng thời gian
+        workShiftMode: 'auto', // 'auto' | 'overtime_20' | 'overtime_21' | 'off_duty'
         searchQuery: '',
         mobileShowMain: false,
         pendingMomentImage: '',
@@ -1039,39 +1040,48 @@
     async function triggerAutoReply(convId, userLastText) {
       const responders = pickGroupResponders(convId, userLastText);
       if (!responders.length) return;
-      for (const senderId of responders) {
-        typingMap[convId] = getDisplayName(senderId);
-        renderSidebar();
-        if (state.tab === 'chat' && state.activeConvId === convId) renderMain();
-        const delay = Math.max(1200, Math.min(4500, (state.replyDelaySec || 3) * 350));
-        await new Promise(r => setTimeout(r, delay));
-        const rawReply = await callGeminiAPI(convId, senderId, userLastText);
-        // Ngắt câu trả lời thành nhiều tin nhắn ngắn (Split Bubble)
-        const bubbles = splitReplyIntoBubbles(rawReply, senderId);
-        for (let i = 0; i < bubbles.length; i++) {
-          if (i > 0) {
-            typingMap[convId] = getDisplayName(senderId);
-            if (state.tab === 'chat' && state.activeConvId === convId) renderMain();
-            await new Promise(r => setTimeout(r, 650 + Math.random() * 450));
-          }
-          delete typingMap[convId];
-          if (!state.messages[convId]) state.messages[convId] = [];
-          state.messages[convId].push({
-            id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5),
-            senderId,
-            type: 'text',
-            text: bubbles[i],
-            ts: Date.now(),
-            reactions: {}
-          });
-          if (state.tab !== 'chat' || state.activeConvId !== convId) {
-            state.unread[convId] = (state.unread[convId] || 0) + 1;
-          }
-          saveState();
-          renderNavState();
+      try {
+        for (const senderId of responders) {
+          typingMap[convId] = getDisplayName(senderId);
           renderSidebar();
           if (state.tab === 'chat' && state.activeConvId === convId) renderMain();
+          const delay = Math.max(1200, Math.min(4500, (state.replyDelaySec || 3) * 350));
+          await new Promise(r => setTimeout(r, delay));
+          const rawReply = await callGeminiAPI(convId, senderId, userLastText);
+          // Ngắt câu trả lời thành nhiều tin nhắn ngắn (Split Bubble)
+          const bubbles = splitReplyIntoBubbles(rawReply, senderId);
+          for (let i = 0; i < bubbles.length; i++) {
+            if (i > 0) {
+              typingMap[convId] = getDisplayName(senderId);
+              if (state.tab === 'chat' && state.activeConvId === convId) renderMain();
+              await new Promise(r => setTimeout(r, 650 + Math.random() * 450));
+            }
+            delete typingMap[convId];
+            if (!state.messages[convId]) state.messages[convId] = [];
+            const prevSame = state.messages[convId].slice(-4).map(m => (m.text || '').trim().toLowerCase());
+            const bubbleText = bubbles[i].trim();
+            if (prevSame.includes(bubbleText.toLowerCase())) continue;
+            state.messages[convId].push({
+              id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5),
+              senderId,
+              type: 'text',
+              text: bubbleText,
+              ts: Date.now(),
+              reactions: {}
+            });
+            if (state.tab !== 'chat' || state.activeConvId !== convId) {
+              state.unread[convId] = (state.unread[convId] || 0) + 1;
+            }
+            saveState();
+            renderNavState();
+            renderSidebar();
+            if (state.tab === 'chat' && state.activeConvId === convId) renderMain();
+          }
         }
+      } finally {
+        delete typingMap[convId];
+        renderSidebar();
+        if (state.tab === 'chat' && state.activeConvId === convId) renderMain();
       }
     }
 
@@ -1185,11 +1195,37 @@
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
+    function getShiftContext(hour) {
+      if (state.workShiftMode === 'overtime_20') {
+        return { slot: 'Tăng ca tối (đến 20h)', hint: 'Đang trong khung tăng ca tới 20h, có thể nhắc chốt log/báo cáo cuối ca.' };
+      }
+      if (state.workShiftMode === 'overtime_21') {
+        return { slot: 'Tăng ca khuya (đến 21h)', hint: 'Đang tăng ca tới 21h; Cố Trạch nhắc nghỉ sớm, Bành Dịch Hàn hay ép chốt ngoài giờ.' };
+      }
+      if (state.workShiftMode === 'off_duty') {
+        return { slot: 'Ngoài giờ / Đã tan ca', hint: 'Đã hết giờ làm; tránh ép deadline như đang trực ca.' };
+      }
+      if (hour >= 8 && hour < 11) {
+        return { slot: 'Ca sáng (08:00–11:00)', hint: 'Đang giờ làm ca sáng, ưu tiên đối soát và lịch họp.' };
+      }
+      if (hour >= 11 && hour < 14) {
+        return { slot: 'Nghỉ trưa (11:00–14:00)', hint: 'Đang nghỉ trưa; ưu tiên ăn uống, nghỉ ngơi, tránh giục việc gắt.' };
+      }
+      if (hour >= 14 && hour < 17) {
+        return { slot: 'Ca chiều (14:00–17:00)', hint: 'Đang ca chiều, sát giờ chốt bàn giao 17h.' };
+      }
+      if (hour >= 17 && hour < 21) {
+        return { slot: 'Khung tăng ca (17:00–21:00)', hint: 'Hết ca chuẩn 17h; chỉ nhắc nếu nhân vật hoặc Ôn Tĩnh Âm đang tăng ca.' };
+      }
+      return { slot: 'Nghỉ đêm (sau 21h–08h)', hint: 'Đêm muộn/rạng sáng, không hỏi "sao chưa về?" nếu đang ở nhà.' };
+    }
+
     async function callGeminiAPI(convId, senderId, userLastText) {
       const sender = state.characters[senderId];
       const d = new Date();
       const hour = d.getHours();
       const timeContext = `${hour}h${String(d.getMinutes()).padStart(2,'0')} ngày ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+      const shift = getShiftContext(hour);
       const groupRule = isGroup(convId)
         ? `\nBối cảnh nhóm: ${state.groups[convId].name} (${state.groups[convId].topic}). Quy tắc: ${state.groups[convId].rule}.\nLƯU Ý QUAN TRỌNG TRONG NHÓM: Mọi nhân vật (không riêng ai) CHỈ trao đổi đúng chủ đề công việc/nhóm, giữ đúng chừng mực, TUYỆT ĐỐI không mang chuyện rủ ăn trưa, kèo lẩu, thả thính hay chuyện riêng tư cá nhân vào nhóm công việc.`
         : '';
@@ -1202,7 +1238,8 @@
       const userPronoun = pronounParts[1] || 'cậu';
 
       const systemText = `Bạn đang nhập vai ${sender.name} (${sender.role}) nhắn tin WeChat với Ôn Tĩnh Âm.
-Thời gian thực: ${timeContext}.${lateNightHint}
+Thời gian thực: ${timeContext}. Khung giờ: ${shift.slot} (${shift.hint}).
+Quy ước ca làm: 08:00–11:00 ca sáng, 11:00–14:00 nghỉ trưa, 14:00–17:00 ca chiều; có thể tăng ca tới 20:00–21:00 tùy nhân vật/người dùng.${lateNightHint}
 Mối quan hệ: ${sender.relationship}. Sắc thái: ${sender.vibe}.
 QUY TẮC XƯNG HÔ BẮT BUỘC (KHÔNG ĐƯỢC ĐẢO NGƯỢC):
 - BẠN tự xưng là: "${selfPronoun}"
@@ -1922,13 +1959,14 @@ QUY TẮC:
           </div>
 
           <div class="bg-white rounded-2xl p-4 border border-[#E5E5E5] space-y-2">
-            <div class="flex items-center justify-between">
-              <div class="text-sm font-bold"><i class="fa-regular fa-clock text-[#07C160] mr-1.5"></i> Thời gian chờ trả lời tin nhắn</div>
-              <span id="delay-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F7EE] text-[#07C160]">${state.replyDelaySec || 3} giây</span>
-            </div>
-            <p class="text-xs text-[#666]">Kéo giảm xuống 3s nếu muốn test nhanh, hoặc tăng lên để tạo cảm giác chờ đợi tự nhiên.</p>
-            <input type="range" min="3" max="60" value="${state.replyDelaySec || 3}" oninput="state.replyDelaySec=Number(this.value); document.getElementById('delay-badge').textContent=this.value+' giây'; saveState();" class="w-full accent-[#07C160]" />
-            <div class="flex justify-between text-[10px] text-[#888]"><span>3s (nhanh)</span><span>30s (vừa)</span><span>60s (chậm)</span></div>
+            <div class="text-sm font-bold"><i class="fa-solid fa-briefcase text-[#07C160] mr-1.5"></i> Khung giờ làm việc & tăng ca</div>
+            <p class="text-xs text-[#666]">Ca chuẩn: 08h–11h sáng, 11h–14h nghỉ trưa, 14h–17h chiều. Có thể chỉnh tăng ca tới 20h–21h.</p>
+            <select onchange="state.workShiftMode=this.value; saveState(); showToast('Đã cập nhật chế độ ca làm việc.', 'success');" class="w-full border border-[#E5E5E5] rounded-xl px-3 py-2 text-xs focus:outline-none">
+              <option value="auto" ${state.workShiftMode==='auto'?'selected':''}>Tự động theo giờ thực tế</option>
+              <option value="overtime_20" ${state.workShiftMode==='overtime_20'?'selected':''}>Tăng ca tới 20:00</option>
+              <option value="overtime_21" ${state.workShiftMode==='overtime_21'?'selected':''}>Tăng ca khuya tới 21:00</option>
+              <option value="off_duty" ${state.workShiftMode==='off_duty'?'selected':''}>Ngoài giờ / Đã tan ca</option>
+            </select>
           </div>
 
           ${toggleRow('darkMode', 'Chế độ tối (Dark Mode)', 'Chuyển đổi giao diện Sáng / Tối')}
@@ -2006,14 +2044,29 @@ QUY TẮC:
         const nowTs = Date.now();
         // Mỗi ~45–90s mới thử kích hoạt 1 tin chủ động để không bị spam
         if (nowTs - lastProactiveAt < 45000) return;
-        const ids = Object.keys(PROACTIVE_SCRIPTS).filter(id => state.characters[id]);
+        const hour = new Date(nowTs).getHours();
+        const shift = getShiftContext(hour);
+        const ids = Object.keys(PROACTIVE_SCRIPTS).filter(id => {
+          if (!state.characters[id]) return false;
+          // Ngoài giờ/đã tan ca thì ưu tiên gia đình, bạn bè hoặc nhân vật đang tăng ca (Bành Dịch Hàn / Cố Trạch)
+          if (state.workShiftMode === 'off_duty' && (id === 'u_bad' || id === 'u_tgh')) return false;
+          return true;
+        });
         if (!ids.length) return;
         const senderId = ids[Math.floor(Math.random() * ids.length)];
-        const pool = PROACTIVE_SCRIPTS[senderId];
+        if (typingMap[senderId]) return;
+        const pool = [...PROACTIVE_SCRIPTS[senderId]];
+        if (shift.slot.includes('Nghỉ trưa') && senderId === 'u_tgh') {
+          pool.unshift('Đang nghỉ trưa 11h–14h nè bà, ăn cơm xong chưa? 🧋');
+        }
+        if (shift.slot.includes('Tăng ca') && senderId === 'u_ct') {
+          pool.unshift('Tăng ca tới 20h–21h thì nhớ ăn lót dạ, xong việc tôi đưa về.');
+        }
         const msgs = state.messages[senderId] || [];
-        const lastText = (msgs.slice(-1)[0]?.text || '').trim();
-        const candidates = pool.filter(t => t !== lastText);
-        const text = (candidates.length ? candidates : pool)[Math.floor(Math.random() * (candidates.length ? candidates.length : pool.length))];
+        const recentTexts = msgs.slice(-12).map(m => (m.text || '').trim().toLowerCase());
+        const candidates = pool.filter(t => !recentTexts.includes(t.trim().toLowerCase()));
+        if (!candidates.length) return;
+        const text = candidates[Math.floor(Math.random() * candidates.length)];
 
         if (!state.messages[senderId]) state.messages[senderId] = [];
         state.messages[senderId].push({
