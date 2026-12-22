@@ -138,7 +138,7 @@
       { label: 'Okela', url: 'https://media.giphy.com/media/111ebonMs90YLu/giphy.gif' },
       { label: 'Hoảng hốt', url: 'https://media.giphy.com/media/5VKbvrjxpVJCM/giphy.gif' },
       { label: 'Ngủ gục', url: 'https://media.giphy.com/media/l3q2K5jinAlChoCLS/giphy.gif' },
-      { label: 'Cạn lời', url: 'https://media.giphy.com/media/ji6zzUZwNiuLS/giphy.gif' },
+      { label: 'Cạn lời', url: 'https://media.giphy.com/media/a5viI92PAF89q/giphy.gif' },
       { label: 'Vỗ tay nhiệt tình', url: 'https://media.giphy.com/media/7rj2ZgttvgomY/giphy.gif' },
       { label: 'Gõ phím điên đảo', url: 'https://media.giphy.com/media/LHZyixOnHwDDy/giphy.gif' },
       { label: 'Cà phê cứu mạng', url: 'https://media.giphy.com/media/3oriO04qxVReM5rJEA/giphy.gif' },
@@ -146,7 +146,7 @@
       { label: 'Cười ngặt nghẽo', url: 'https://media.giphy.com/media/ZqlvCTNHpqrio/giphy.gif' },
       { label: 'Hóng drama', url: 'https://media.giphy.com/media/pUeXcg80cO8I8/giphy.gif' },
       { label: 'Ôm ấm áp', url: 'https://media.giphy.com/media/od5H3PmEG5EVq/giphy.gif' },
-      { label: 'Quẩy lên', url: 'https://media.giphy.com/media/5GoVLqeAOo6PK/giphy.gif' },
+      { label: 'Quẩy lên', url: 'https://media.giphy.com/media/yoJC2JaiEMoxIhQhY4/giphy.gif' },
       { label: 'Suy ngẫm', url: 'https://media.giphy.com/media/a5viI92PAF89q/giphy.gif' },
       { label: 'Tính toán', url: 'https://media.giphy.com/media/WRQBXSCnEFJIuxktnw/giphy.gif' },
       { label: 'Cháy máy', url: 'https://media.giphy.com/media/13HgwGsXF0aiGY/giphy.gif' },
@@ -243,12 +243,12 @@
         darkMode: false,
         cover: { type: 'gradient', value: COVER_PRESETS[1].css },
         apiKey: '',
-        model: 'gemini-2.5-flash',
+        model: 'gemini-2.0-flash',
         aiProvider: 'gemini',
         groqApiKey: '',
-        groqModel: 'llama-3.3-70b-versatile',
+        groqModel: 'llama-3.1-8b-instant',
         openrouterApiKey: '',
-        openrouterModel: 'deepseek/deepseek-chat-v3-0324:free',
+        openrouterModel: 'openrouter/auto',
         chatFilter: 'all',
         replyDelaySec: 3,
         autoMomentComment: true,
@@ -669,16 +669,20 @@
     }
 
     function generateSmartOfflineReply(senderId, userText, convId) {
-      const h = new Date().getHours();
+      const nowDate = new Date();
+      const h = nowDate.getHours();
+      const timeStr = `${String(h).padStart(2,'0')}:${String(nowDate.getMinutes()).padStart(2,'0')}`;
       const slot = h < 11 ? 'morning' : (h < 14 ? 'lunch' : (h < 17 ? 'afternoon' : 'evening'));
       const low = (userText || '').toLowerCase().trim();
       const isPoke = low.includes('chọc');
       const isMedia = low.startsWith('[gif:') || low.startsWith('[sticker:');
+      const isTimeCallout = /(mấy giờ|bây giờ|sáng gì|trưa rồi|chiều rồi|tối rồi)/.test(low);
+      const isConfusedComplaint = /(không đầu|ko đầu|không liên quan|ko liên quan|lạc đề|nói gì vậy|nhắn rồi đó|trả lời đàng hoàng|ngu quá|lặp lại)/.test(low);
       const isEncourage = /(cố lên|giỏi|tốt quá|tuyệt|chúc mừng|đỉnh)/.test(low);
       const isShortAck = /^(vậy hả|vậy à|thế à|ừ|ừm|ừmm|ok|oke|ok em|ok nha|được|rồi)$/.test(low);
       const recentTexts = (state.messages[convId] || [])
         .filter(m => m.senderId === senderId && !m.recalled && m.text)
-        .slice(-10)
+        .slice(-14)
         .map(m => m.text.trim().toLowerCase());
 
       const pickFresh = (arr) => {
@@ -687,26 +691,53 @@
         return pool[Math.floor(Math.random() * pool.length)];
       };
 
+      if (isTimeCallout) {
+        const byTime = {
+          u_ct: [
+            `Bây giờ là ${timeStr} rồi. Nãy tôi xem nhầm giờ tin cũ thôi, cậu ăn trưa chưa?`,
+            `Ừ, ${timeStr} chiều rồi. Lỗi tôi, bận họp quá nên lú mất giờ giấc.`
+          ],
+          u_byh: [`Mới ${timeStr} thôi mà em, anh đang nhắc cho nhớ đừng bỏ bữa đấy.`],
+          u_tgh: [`Ủa ${timeStr} rồi hả bà! Tui mải chạy việc tưởng còn sáng chứ 😭`],
+          u_tgd: [`Dạ ${timeStr} rồi ạ, em bị trễ nhịp chút. Chị Âm ăn uống gì chưa?`]
+        };
+        return pickFresh(byTime[senderId] || [`Ừ, bây giờ là ${timeStr} rồi. Xin lỗi mình nhìn nhầm giờ.`]);
+      }
+
+      if (isConfusedComplaint) {
+        const byComplaint = {
+          u_ct: [
+            `Xin lỗi cậu, nãy tôi đọc lướt quá nên trả lời chưa sát ý. Cậu nói lại trọng tâm đi, tôi nghe.`,
+            `Được rồi, lỗi tôi. Tôi vừa xử lý xong việc nên đang tập trung đây — cậu muốn nói chuyện gì?`,
+            `Tôi đọc lại rồi. Không né nữa, cậu đang bực chuyện gì cứ nói thẳng tôi.`
+          ],
+          u_byh: [`Anh xin lỗi, nãy đang vướng cuộc gọi nên rep hơi cụt. Em nói kỹ lại anh nghe nào.`],
+          u_tgh: [`Á sorry bà nha, nãy tui lag não thật sự 🥲 bà kể lại đi tui nghe nè!`],
+          u_tgd: [`Em xin lỗi chị Âm nha, nãy em rep vội quá nên chưa hiểu hết ý chị. Chị nói lại giúp em ạ.`]
+        };
+        return pickFresh(byComplaint[senderId] || [`Xin lỗi, nãy mình trả lời chưa sát ý. Cậu nói lại rõ hơn nhé, mình đang nghe đây.`]);
+      }
+
       const contextBank = {
-        u_tgd: {
-          encourage: ['Dạ em cảm ơn chị Âm nhiều ạ! Nghe chị động viên em có động lực hẳn luôn 😊', 'Em cảm ơn chị nha, em sẽ cố gắng chuẩn bị thật kỹ trước buổi phỏng vấn ạ!'],
-          media: ['Haha nhìn cái GIF chị gửi đáng yêu quá trời luôn 😆', 'Cảm ơn chị Âm đã thả like/duyệt cho em nha! Em vui xỉu 🥰'],
-          shortAck: ['Dạ đúng rồi chị, có tin gì mới em báo chị đầu tiên liền ạ!', 'Vâng ạ, nãy giờ em cũng đang xem lại phần đó cho chắc ăn hơn nè.']
-        },
         u_ct: {
-          encourage: ['Được cậu khen thế này cũng hiếm đấy. Nhưng tôi vẫn giữ kỷ luật cũ.', 'Cảm ơn. Cậu cũng đừng tự ép mình quá.'],
-          media: ['Cậu lại gửi mấy thứ linh tinh này rồi. Đúng là rảnh thật.', 'Ừm, tôi nhận rồi. Xong việc sớm thì về nghỉ đi.'],
-          shortAck: ['Ừm, cứ thế mà làm. Có gì vướng thì nhắn thẳng tôi.', 'Đúng rồi. Nhớ ăn uống đúng giờ đấy.']
-        },
-        u_tgh: {
-          encourage: ['Ôi bà dễ thương quá trời, tiếp thêm 100% công lực cho tui luôn 😭✨', 'Cảm ơn bà nha, chiều nay mà xong sớm tui khao bà trà sữa!'],
-          media: ['Haha bà gửi cái này đúng tâm trạng tui ghê luôn á 😂', 'Xịn quá bà ơi, tui lưu về xài liền đây!'],
-          shortAck: ['Ừa thiệt á bà, nãy giờ tui cũng ngồi nghĩ hoài luôn.', 'Đúng rồi đó bà, có gì mới tui hú bà liền!']
+          encourage: ['Cảm ơn cậu. Cậu cũng làm tốt phần mình rồi, đừng quá sức.', 'Ừ, tôi cố. Xong việc sớm tôi với cậu đi ăn.'],
+          media: ['Cậu gửi hình gì thế? Nhìn cũng vui đấy.', 'Lại gửi sticker nữa rồi. Đang rảnh hả?'],
+          shortAck: ['Ừ, có gì vướng cứ nhắn tôi.', 'Tốt. Chiều nay tôi xem lại rồi báo cậu.']
         },
         u_byh: {
-          encourage: ['Nghe em nói vậy anh cũng thấy đỡ áp lực hơn chút rồi.', 'Cảm ơn em, xong đợt SLA này anh mời em đi ăn riêng nhé.'],
-          media: ['Đừng gửi mỗi hình chứ, nói anh nghe em đang nghĩ gì đi.', 'Rảnh tay gửi GIF thế này chắc bản nháp xong rồi nhỉ?'],
-          shortAck: ['Ừ, vậy em cứ bám sát tiến độ đó rồi báo lại anh.', 'Anh rõ rồi. Chiều rảnh anh em mình trao đổi kỹ hơn.']
+          encourage: ['Cảm ơn em nhé, nghe em động viên anh có tinh thần hẳn.', 'Có em ủng hộ thì KPI khó mấy anh cũng cân được.'],
+          media: ['Hình đáng yêu đấy, đúng kiểu năng lượng anh thích.', 'Gửi sticker thế này là đang rảnh muốn tán gẫu với anh hả?'],
+          shortAck: ['Ok em, nhớ cập nhật tiến độ cho anh sớm nhé.', 'Ừ, cứ giữ nhịp như vậy là tốt rồi.']
+        },
+        u_tgh: {
+          encourage: ['Cảm ơn bà nha! Nghe bà nói tui tự tin hẳn 100% luôn 🔥', 'Bà cũng giỏi lắm á, chị em mình cùng cố lên!'],
+          media: ['Cười xỉu luôn á trời 😂 lưu liền lưu liền!', 'Gì vậy bà ơi, dễ thương quá chừng luôn!'],
+          shortAck: ['Okela bà nha, có gì mới tui hú liền!', 'Ừm, tui nắm rồi nè!']
+        },
+        u_tgd: {
+          encourage: ['Dạ em cảm ơn chị Âm nhiều ạ! Em sẽ cố gắng hết sức 😊', 'Được chị động viên em vui lắm luôn ạ.'],
+          media: ['Haha sticker chị gửi đáng yêu quá ạ 🥰', 'Em cười nãy giờ luôn á chị ơi!'],
+          shortAck: ['Dạ vâng ạ, em nhớ rồi.', 'Dạ chị Âm cần gì cứ nhắn em nha.']
         }
       };
 
@@ -759,36 +790,85 @@
 
     async function callCharacterAI(convId, senderId, userText) {
       const c = state.characters[senderId];
-      const sysPrompt = `Bạn đang nhập vai ${c.name} (${c.role}). Quan hệ với Ôn Tĩnh Âm: ${c.relationship}. Xưng hô: ${c.pronouns}. Phong cách: ${c.style}. Thời điểm hiện tại: ${new Date().toLocaleString('vi-VN')} (${getShiftLabel()}). Trả lời tự nhiên, có cảm xúc, đúng bối cảnh giờ giấc, 1-2 câu ngắn gọn như chat WeChat.`;
+      const sysPrompt = `Bạn đang nhập vai ${c.name} (${c.role}). Quan hệ với Ôn Tĩnh Âm: ${c.relationship}. Xưng hô: ${c.pronouns}. Phong cách: ${c.style}. Thời điểm hiện tại: ${new Date().toLocaleString('vi-VN')} (${getShiftLabel()}). QUY TẮC: Trả lời tự nhiên, có cảm xúc, bám sát ngữ cảnh tin nhắn gần nhất, KHÔNG lặp lại câu cũ, 1-2 câu ngắn gọn như chat WeChat.`;
+      const historyMsgs = (state.messages[convId] || [])
+        .filter(m => !m.recalled && m.text)
+        .slice(-12)
+        .map(m => ({
+          role: m.senderId === PRIMARY_USER_ID ? 'user' : 'assistant',
+          content: m.senderId === PRIMARY_USER_ID ? m.text : `[${getDisplayName(m.senderId)}]: ${m.text}`
+        }));
+
+      const errors = [];
       try {
         if (state.openrouterApiKey) {
           const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-            method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${state.openrouterApiKey}`},
-            body:JSON.stringify({ model:state.openrouterModel||'deepseek/deepseek-chat-v3-0324:free', messages:[{role:'system',content:sysPrompt},{role:'user',content:userText}] })
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${state.openrouterApiKey}`,
+              'HTTP-Referer': window.location.origin || 'https://localhost',
+              'X-Title': 'MyPlace WeChat'
+            },
+            body: JSON.stringify({
+              model: state.openrouterModel || 'openrouter/auto',
+              messages: [{ role: 'system', content: sysPrompt }, ...historyMsgs, { role: 'user', content: userText }],
+              temperature: 0.85
+            })
           });
-          const d = await r.json();
-          const txt = d.choices?.[0]?.message?.content?.trim();
-          if (txt) return txt;
+          if (r.ok) {
+            const d = await r.json();
+            const txt = d.choices?.[0]?.message?.content?.trim();
+            if (txt) return txt.replace(/^\[.*?\]:\s*/, '');
+          } else {
+            errors.push(`OpenRouter (${r.status})`);
+          }
         }
         if (state.groqApiKey) {
           const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${state.groqApiKey}`},
-            body:JSON.stringify({ model:state.groqModel||'llama-3.3-70b-versatile', messages:[{role:'system',content:sysPrompt},{role:'user',content:userText}] })
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.groqApiKey}` },
+            body: JSON.stringify({
+              model: state.groqModel || 'llama-3.1-8b-instant',
+              messages: [{ role: 'system', content: sysPrompt }, ...historyMsgs, { role: 'user', content: userText }],
+              temperature: 0.85
+            })
           });
-          const d = await r.json();
-          const txt = d.choices?.[0]?.message?.content?.trim();
-          if (txt) return txt;
+          if (r.ok) {
+            const d = await r.json();
+            const txt = d.choices?.[0]?.message?.content?.trim();
+            if (txt) return txt.replace(/^\[.*?\]:\s*/, '');
+          } else {
+            errors.push(`Groq (${r.status})`);
+          }
         }
         if (state.apiKey) {
-          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${state.model||'gemini-2.5-flash'}:generateContent?key=${state.apiKey}`, {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({ contents:[{role:'user',parts:[{text:`${sysPrompt}\n\nÔn Tĩnh Âm nhắn: ${userText}`}]}] })
-          });
-          const d = await r.json();
-          const txt = d.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (txt) return txt;
+          const geminiModels = [state.model || 'gemini-2.0-flash', 'gemini-1.5-flash'];
+          const transcript = historyMsgs.map(m => `${m.role === 'user' ? 'Ôn Tĩnh Âm' : c.name}: ${m.content}`).join('\n');
+          for (const mdl of geminiModels) {
+            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${state.apiKey}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: `${sysPrompt}\n\nHội thoại gần đây:\n${transcript}\n\nÔn Tĩnh Âm vừa nhắn: ${userText}\n\nHãy trả lời đúng vai ${c.name}:` }] }],
+                generationConfig: { temperature: 0.85 }
+              })
+            });
+            if (r.ok) {
+              const d = await r.json();
+              const txt = d.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+              if (txt) return txt.replace(/^\[.*?\]:\s*/, '');
+            } else {
+              errors.push(`Gemini/${mdl} (${r.status})`);
+            }
+          }
         }
-      } catch (e) {}
+      } catch (e) {
+        errors.push('Lỗi mạng/CORS');
+      }
+      if (errors.length) {
+        showToast(`API lỗi: ${errors.join(', ')} — kiểm tra lại Key/Model trong Cài đặt`, 'error');
+      }
       return generateSmartOfflineReply(senderId, userText, convId);
     }
 
