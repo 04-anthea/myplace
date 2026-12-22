@@ -508,6 +508,7 @@
     let state = loadState();
     let typingMap = {};
     let providerCooldown = {}; // { groq: timestamp, openrouter: timestamp, gemini: timestamp }
+    let drafts = {}; // Lưu bản nháp đang gõ theo từng cuộc trò chuyện
 
     function setProviderCooldown(provider, statusOrErr) {
       // Chỉ giữ cooldown 60s với lỗi 429; lỗi mạng/timeout/tạm thời giảm còn 20s
@@ -771,6 +772,12 @@
 
     function renderChatPanel(container) {
       const convId = state.activeConvId;
+      const prevInput = document.getElementById('chat-input');
+      if (prevInput) drafts[convId] = prevInput.value;
+      const wasFocused = document.activeElement === prevInput;
+      const selStart = prevInput?.selectionStart ?? null;
+      const selEnd = prevInput?.selectionEnd ?? null;
+
       const g = state.groups[convId];
       const c = state.characters[convId];
       const title = g ? g.name : getDisplayName(convId);
@@ -820,6 +827,16 @@
           </div>
         </footer>
       `;
+      const nextInput = document.getElementById('chat-input');
+      if (nextInput && drafts[convId]) {
+        nextInput.value = drafts[convId];
+      }
+      if (nextInput && wasFocused) {
+        nextInput.focus();
+        if (selStart !== null && selEnd !== null) {
+          try { nextInput.setSelectionRange(selStart, selEnd); } catch (e) {}
+        }
+      }
       const scroller = document.getElementById('chat-messages-scroll');
       if (scroller) scroller.scrollTop = scroller.scrollHeight;
     }
@@ -912,6 +929,7 @@
 
     function handleChatInput(e) {
       const el = e.target;
+      drafts[state.activeConvId] = el.value;
       const pop = document.getElementById('mention-popover');
       if (!pop) return;
       const val = el.value.slice(0, el.selectionStart || el.value.length);
@@ -958,6 +976,7 @@
       const text = (el?.value || '').trim();
       if (!text) return;
       const convId = state.activeConvId;
+      drafts[convId] = '';
       if (!state.messages[convId]) state.messages[convId] = [];
       state.messages[convId].push({
         id: 'm_' + Date.now(),
@@ -1004,7 +1023,7 @@
         await new Promise(r => setTimeout(r, delay));
         const rawReply = await callGeminiAPI(convId, senderId, userLastText);
         // Ngắt câu trả lời thành nhiều tin nhắn ngắn (Split Bubble)
-        const bubbles = splitReplyIntoBubbles(rawReply);
+        const bubbles = splitReplyIntoBubbles(rawReply, senderId);
         for (let i = 0; i < bubbles.length; i++) {
           if (i > 0) {
             typingMap[convId] = getDisplayName(senderId);
@@ -1032,31 +1051,32 @@
       }
     }
 
-    function splitReplyIntoBubbles(text) {
+    function splitReplyIntoBubbles(text, senderId = '') {
       const clean = (text || '').trim();
       if (!clean) return ['Ừm, tôi nghe rồi.'];
-      // Ưu tiên dấu ||| do AI tự ngắt
-      if (clean.includes('|||')) {
-        return clean.split('|||').map(s => s.trim()).filter(Boolean).slice(0, 3);
-      }
-      // Nếu AI trả về 1 cục dài có nhiều câu, tự tách tối đa 2-3 bong bóng
-      const parts = clean.split(/(?<=[.!?…])\s+/).map(s => s.trim()).filter(Boolean);
-      if (parts.length >= 2 && clean.length > 55) {
-        return parts.slice(0, 3);
-      }
-      return [clean];
+      const myName = senderId ? getDisplayName(senderId).toLowerCase() : '';
+      let parts = clean.includes('|||')
+        ? clean.split('|||')
+        : (clean.length > 55 ? clean.split(/(?<=[.!?…])\s+/) : [clean]);
+      parts = parts
+        .map(s => s.trim())
+        .filter(s => s && (!myName || s.toLowerCase() !== myName))
+        .slice(0, 3);
+      return parts.length ? parts : ['Ừm, để tôi xem lại đã.'];
     }
 
-    function generateOfflineReply(senderId, userText) {
+    function generateOfflineReply(senderId, userText, convId = state.activeConvId) {
       const s = state.characters[senderId];
       const lower = (userText || '').toLowerCase();
       if (lower.includes('đang làm') || lower.includes('chưa xong') || lower.includes('bận')) {
         if (senderId === 'u_ct') return 'Ừ, cứ làm từ từ.|||Xong rồi gửi tôi là được, đừng cuống.';
         if (senderId === 'u_byh') return 'Cứ làm đi, tối nay rảnh anh dẫn đi ăn rồi bàn cách gỡ bớt KPI cho em.|||Đừng ngại, với anh em không phải cực thế đâu.';
+        if (senderId === 'u_tgd') return 'Chị đừng cố quá nha, mệt thì nghỉ tay xíu đi ạ.';
         return 'Ừa cố lên nha, xong thì nhắn mình nhé!';
       }
       if (lower.includes('ăn rồi') || lower.includes('đã ăn')) {
         if (senderId === 'u_ct') return 'Ừ, tốt rồi.|||Tập trung làm việc đi.';
+        if (senderId === 'u_tgd') return 'Dạ vậy em yên tâm rồi, trưa chị nhớ uống thêm nước nha.';
         return 'Ngon quá rồi, có sức chiến tiếp nha!';
       }
       const bank = {
@@ -1081,6 +1101,18 @@
           'Cảm ơn em nhé|||tiến độ vậy là rất ổn rồi.',
           'Chiều nay anh em mình ngồi chốt nốt phần đó nha.'
         ],
+        u_tdn: [
+          'Chị ghi nhận rồi nha, có gì chị em mình phối hợp thêm.',
+          'Để chị check lại lịch bên sếp Cố Trạch rồi báo em sau.'
+        ],
+        u_hmk: [
+          'Ừa tớ note lại rồi, có gì cần bên HR hỗ trợ thì cứ ới tớ nha.',
+          'Cậu nhớ giữ sức khỏe nha, đừng ôm việc quá sức.'
+        ],
+        u_clv: [
+          'Mình nhận rồi nha, để mình chỉnh lại layout chút cho mượt hơn ✨',
+          'Ok cậu, chốt tone này nhé!'
+        ],
         u_lkh: [
           'Nhớ sắp xếp về nha bà|||lâu lắm rồi cả nhóm chưa tụ tập đông đủ.',
           'Cảm ơn bà trước nha, có gì gần ngày tôi nhắc lại!'
@@ -1104,14 +1136,17 @@
         u_tgd: [
           'Dạ em cảm ơn chị Âm nha 😊|||có chị động viên là em tự tin hơn hẳn rồi.',
           'Nếu đậu thực tập em mời chị ly cà phê ở dưới sảnh liền!',
-          'Khác bộ phận nhưng trưa nào chị rảnh em vẫn qua rủ chị đi ăn nha.'
+          'Khác bộ phận nhưng trưa nào chị rảnh em vẫn qua rủ chị đi ăn nha.',
+          'Em hơi hồi hộp xíu, nhưng nghe chị nói vậy thấy đỡ lo hơn nhiều rồi ạ.'
         ]
       };
-      const list = bank[senderId] || [`${s?.name || 'Mình'} nhận được rồi nhé!`, 'Ừm, cứ làm theo nhịp của cậu đi.'];
-      // Lọc bỏ các câu nhân vật vừa nói để tránh lặp lại liên tiếp
-      const convMsgs = state.messages[state.activeConvId] || [];
-      const recentTexts = convMsgs.filter(m => m.senderId === senderId).slice(-6).map(m => m.text);
-      const fresh = list.filter(item => !recentTexts.some(rt => item.includes(rt)));
+      const list = bank[senderId] || [`${s?.name || 'Mình'} nắm rồi nhé, có gì trao đổi thêm sau nha.`, 'Ừm, cứ làm theo nhịp của cậu đi.'];
+      const convMsgs = state.messages[convId] || [];
+      const recentTexts = convMsgs.filter(m => m.senderId === senderId).slice(-8).map(m => (m.text || '').toLowerCase().trim());
+      const fresh = list.filter(item => {
+        const sub = item.split('|||').map(x => x.toLowerCase().trim());
+        return !sub.some(part => recentTexts.includes(part));
+      });
       const pool = fresh.length ? fresh : list;
       return pool[Math.floor(Math.random() * pool.length)];
     }
@@ -1326,7 +1361,7 @@ QUY TẮC:
       } else {
         showToast(errorReports.length ? `Lỗi AI (${errorReports.join(' | ')}) — tạm dùng offline.` : 'Không có phản hồi hợp lệ — tạm dùng offline.', 'error');
       }
-      return generateOfflineReply(senderId, userLastText);
+      return generateOfflineReply(senderId, userLastText, convId);
     }
 
     function renderMomentsPanel(container) {
